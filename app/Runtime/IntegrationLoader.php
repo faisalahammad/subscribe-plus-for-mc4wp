@@ -33,5 +33,10 @@ final class IntegrationLoader {
 			'wishlist-member-x',
 			'\SPMC4WP\Integrations\WishlistMemberX\Integration'
 		);
+
+		mc4wp_register_integration(
+			'event-tickets',
+			'\SPMC4WP\Integrations\EventTickets\Integration'
+		);
 	}
 }

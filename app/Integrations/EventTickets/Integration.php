@@ -1,0 +1,384 @@
+<?php
+/**
+ * Event Tickets RSVP MC4WP integration.
+ *
+ * @package SPMC4WP\Integrations\EventTickets
+ */
+
+declare(strict_types=1);
+
+namespace SPMC4WP\Integrations\EventTickets;
+
+class Integration extends \MC4WP_Integration {
+	/**
+	 * RSVP attendee consent meta key.
+	 */
+	public const CONSENT_META_KEY = '_spmc4wp_event_tickets_optin';
+
+	/**
+	 * Tickets Commerce order consent meta key.
+	 */
+	public const ORDER_CONSENT_META_KEY = '_spmc4wp_event_tickets_order_optin';
+
+	/**
+	 * Cached RSVP order context service.
+	 *
+	 * @var OrderContextService|null
+	 */
+	private ?OrderContextService $rsvp_order_context_service = null;
+
+	/**
+	 * Cached Tickets Commerce order context service.
+	 *
+	 * @var CommerceOrderContextService|null
+	 */
+	private ?CommerceOrderContextService $commerce_order_context_service = null;
+
+	/**
+	 * Whether the current Tickets Commerce request opted in.
+	 *
+	 * @var bool|null
+	 */
+	private ?bool $pending_tickets_commerce_optin = null;
+
+	/**
+	 * Whether the Tickets Commerce checkout patch was already injected.
+	 *
+	 * @var bool
+	 */
+	private bool $tickets_commerce_script_added = false;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string $slug    Integration slug.
+	 * @param array  $options MC4WP integration options.
+	 */
+	public function __construct( $slug, array $options ) {
+		parent::__construct( $slug, $options );
+
+		$this->name        = 'Event Tickets';
+		$this->description = 'Subscribes RSVP attendees and ticket purchasers from Event Tickets forms and checkout.';
+	}
+
+	/**
+	 * Register Event Tickets RSVP hooks.
+	 *
+	 * @return void
+	 */
+	protected function add_hooks() {
+		add_action( 'tribe_tickets_rsvp_before_confirmation_fields', array( $this, 'render_checkbox' ), 20, 1 );
+		add_action( 'tribe_template_after_include:tickets/v2/rsvp/form/fields/email', array( $this, 'render_template_checkbox' ), 20, 3 );
+		add_action( 'tribe_template_after_include:tickets/v2/rsvp/ari/form/fields/email', array( $this, 'render_template_checkbox' ), 20, 3 );
+		add_action( 'tribe_template_after_include:tickets/blocks/rsvp/form/email', array( $this, 'render_template_checkbox' ), 20, 3 );
+		add_action( 'tribe_template_after_include:tickets/v2/commerce/checkout/purchaser-info/email', array( $this, 'render_tickets_commerce_checkbox' ), 20, 3 );
+		add_action( 'event_tickets_rsvp_tickets_generated', array( $this, 'subscribe_from_rsvp_order' ), 20, 3 );
+		add_action( 'tec_tickets_commerce_order_status_completed', array( $this, 'subscribe_from_tickets_commerce_order' ), 20, 3 );
+
+		add_filter( 'tec_tickets_commerce_order_purchaser_data', array( $this, 'capture_tickets_commerce_purchaser_data' ), 20, 2 );
+		add_filter( 'tec_tickets_commerce_order_create_args', array( $this, 'add_tickets_commerce_consent_to_order_args' ), 20, 2 );
+		add_filter( 'tec_tickets_commerce_order_upsert_args', array( $this, 'add_tickets_commerce_consent_to_order_args' ), 20, 2 );
+	}
+
+	/**
+	 * Render the MC4WP checkbox on the classic RSVP form.
+	 *
+	 * @param array<int, mixed> $tickets RSVP ticket rows.
+	 * @return void
+	 */
+	public function render_checkbox( array $tickets = array() ): void {
+		unset( $tickets );
+
+		$this->output_checkbox();
+	}
+
+	/**
+	 * Render the MC4WP checkbox on template-based RSVP forms.
+	 *
+	 * @param string $file     Template file path.
+	 * @param array  $name     Template name.
+	 * @param mixed  $template Template instance.
+	 * @return void
+	 */
+	public function render_template_checkbox( string $file = '', array $name = array(), $template = null ): void {
+		unset( $file, $name, $template );
+
+		$this->output_checkbox();
+	}
+
+	/**
+	 * Render the MC4WP checkbox on Tickets Commerce checkout and patch the purchaser payload.
+	 *
+	 * @param string $file     Template file path.
+	 * @param array  $name     Template name.
+	 * @param mixed  $template Template instance.
+	 * @return void
+	 */
+	public function render_tickets_commerce_checkbox( string $file = '', array $name = array(), $template = null ): void {
+		unset( $file, $name, $template );
+
+		$this->output_checkbox();
+		$this->inject_tickets_commerce_script();
+	}
+
+	/**
+	 * Subscribe the RSVP order's primary attendee when they opted in.
+	 *
+	 * @param int|string $order_id               RSVP order ID.
+	 * @param int|string $post_id                Event post ID.
+	 * @param string     $attendee_order_status  RSVP status.
+	 * @return void
+	 */
+	public function subscribe_from_rsvp_order( $order_id, $post_id = 0, string $attendee_order_status = '' ): void {
+		unset( $post_id, $attendee_order_status );
+
+		if ( ! $this->triggered() ) {
+			return;
+		}
+
+		$context = $this->get_rsvp_order_context_service()->get_by_order_id( (string) $order_id );
+		if ( array() === $context || empty( $context['attendees'] ) || empty( $context['primary_attendee'] ) ) {
+			return;
+		}
+
+		$payload = SubscriptionDataBuilder::build( (array) $context['primary_attendee'] );
+		if ( ! is_email( $payload['EMAIL'] ) ) {
+			return;
+		}
+
+		$result = $this->perform_subscribe( $payload, $order_id );
+		if ( ! $result ) {
+			return;
+		}
+
+		$this->persist_consent( (array) ( $context['attendee_ids'] ?? array() ) );
+	}
+
+	/**
+	 * Subscribe a Tickets Commerce order when it transitions to completed.
+	 *
+	 * @param mixed $new_status New Tickets Commerce status object.
+	 * @param mixed $old_status Previous Tickets Commerce status object.
+	 * @param mixed $post       Tickets Commerce order post.
+	 * @return void
+	 */
+	public function subscribe_from_tickets_commerce_order( $new_status, $old_status = null, $post = null ): void {
+		unset( $new_status, $old_status );
+
+		$order_id = 0;
+		if ( is_object( $post ) && isset( $post->ID ) ) {
+			$order_id = (int) $post->ID;
+		}
+
+		if ( $order_id <= 0 || ! $this->tickets_commerce_order_opted_in( $order_id ) ) {
+			return;
+		}
+
+		$context = $this->get_commerce_order_context_service()->get_by_order_id( $order_id );
+		if ( array() === $context || empty( $context['primary_attendee'] ) ) {
+			return;
+		}
+
+		$payload = SubscriptionDataBuilder::build( (array) $context['primary_attendee'] );
+		if ( ! is_email( $payload['EMAIL'] ) ) {
+			return;
+		}
+
+		$result = $this->perform_subscribe( $payload, $order_id );
+		if ( ! $result ) {
+			return;
+		}
+
+		$this->persist_consent( (array) ( $context['attendee_ids'] ?? array() ) );
+	}
+
+	/**
+	 * Check whether Event Tickets RSVP is installed.
+	 *
+	 * @return bool
+	 */
+	public function is_installed() {
+		return class_exists( 'Tribe__Tickets__RSVP' ) || class_exists( '\TEC\Tickets\Commerce\Order' );
+	}
+
+	/**
+	 * Capture Tickets Commerce purchaser data and remember whether the checkbox was checked.
+	 *
+	 * @param array<string, mixed> $purchaser Normalized purchaser payload.
+	 * @param array<string, mixed> $data      Raw checkout request data.
+	 * @return array<string, mixed>
+	 */
+	public function capture_tickets_commerce_purchaser_data( array $purchaser, array $data ): array {
+		$this->pending_tickets_commerce_optin = $this->extract_tickets_commerce_optin( $data );
+
+		return $purchaser;
+	}
+
+	/**
+	 * Add Tickets Commerce consent metadata to order create/update args.
+	 *
+	 * @param array<string, mixed> $args    Tickets Commerce order args.
+	 * @param mixed                $gateway Tickets Commerce gateway instance.
+	 * @return array<string, mixed>
+	 */
+	public function add_tickets_commerce_consent_to_order_args( array $args, $gateway = null ): array {
+		unset( $gateway );
+
+		if ( null === $this->pending_tickets_commerce_optin ) {
+			return $args;
+		}
+
+		if ( empty( $args['meta_input'] ) || ! is_array( $args['meta_input'] ) ) {
+			$args['meta_input'] = array();
+		}
+
+		$args['meta_input'][ self::ORDER_CONSENT_META_KEY ] = $this->pending_tickets_commerce_optin ? 1 : 0;
+
+		return $args;
+	}
+
+	/**
+	 * Execute the MC4WP subscribe request.
+	 *
+	 * @param array<string, mixed> $data              Subscription payload.
+	 * @param int|string           $related_object_id Related RSVP order ID.
+	 * @return bool
+	 */
+	protected function perform_subscribe( array $data, $related_object_id = 0 ): bool {
+		return parent::subscribe( $data, $related_object_id );
+	}
+
+	/**
+	 * Get the RSVP order context service.
+	 *
+	 * @return OrderContextService
+	 */
+	protected function get_rsvp_order_context_service(): OrderContextService {
+		if ( null === $this->rsvp_order_context_service ) {
+			$this->rsvp_order_context_service = new OrderContextService();
+		}
+
+		return $this->rsvp_order_context_service;
+	}
+
+	/**
+	 * Get the Tickets Commerce order context service.
+	 *
+	 * @return CommerceOrderContextService
+	 */
+	protected function get_commerce_order_context_service(): CommerceOrderContextService {
+		if ( null === $this->commerce_order_context_service ) {
+			$this->commerce_order_context_service = new CommerceOrderContextService();
+		}
+
+		return $this->commerce_order_context_service;
+	}
+
+	/**
+	 * Persist opt-in consent on all attendees created for the RSVP order.
+	 *
+	 * @param array<int, mixed> $attendee_ids Attendee post IDs.
+	 * @return void
+	 */
+	private function persist_consent( array $attendee_ids ): void {
+		foreach ( $attendee_ids as $attendee_id ) {
+			$attendee_id = (int) $attendee_id;
+
+			if ( $attendee_id > 0 ) {
+				update_post_meta( $attendee_id, self::CONSENT_META_KEY, 1 );
+			}
+		}
+	}
+
+	/**
+	 * Determine whether a Tickets Commerce order opted into Mailchimp.
+	 *
+	 * @param int $order_id Tickets Commerce order ID.
+	 * @return bool
+	 */
+	private function tickets_commerce_order_opted_in( int $order_id ): bool {
+		if ( ! function_exists( 'get_post_meta' ) ) {
+			return false;
+		}
+
+		return 1 === (int) get_post_meta( $order_id, self::ORDER_CONSENT_META_KEY, true );
+	}
+
+	/**
+	 * Extract the Tickets Commerce opt-in value from the checkout request.
+	 *
+	 * @param array<string, mixed> $data Raw checkout request data.
+	 * @return bool
+	 */
+	private function extract_tickets_commerce_optin( array $data ): bool {
+		$field_name = $this->get_checkbox_field_name();
+		$value      = $data['purchaser'][ $field_name ] ?? $data[ $field_name ] ?? 0;
+
+		return 1 === (int) $value;
+	}
+
+	/**
+	 * Inject a small checkout patch so Tickets Commerce includes the MC4WP field in purchaser payloads.
+	 *
+	 * @return void
+	 */
+	private function inject_tickets_commerce_script(): void {
+		if ( $this->tickets_commerce_script_added || ! function_exists( 'wp_add_inline_script' ) ) {
+			return;
+		}
+
+		$field_name = function_exists( 'wp_json_encode' )
+			? wp_json_encode( $this->get_checkbox_field_name() )
+			: json_encode( $this->get_checkbox_field_name() );
+
+		if ( false === $field_name ) {
+			return;
+		}
+
+		$script = <<<JS
+(function() {
+	var fieldName = {$field_name};
+	var patch = function() {
+		var commerce = window.tribe && window.tribe.tickets && window.tribe.tickets.commerce;
+
+		if (!commerce || typeof commerce.getPurchaserData !== 'function' || commerce.getPurchaserData.__spmc4wpEventTicketsPatched) {
+			return !!(commerce && commerce.getPurchaserData && commerce.getPurchaserData.__spmc4wpEventTicketsPatched);
+		}
+
+		var original = commerce.getPurchaserData;
+		var patched = function(form) {
+			var data = original.call(this, form) || {};
+
+			if (form && form.length && typeof form.find === 'function') {
+				var checked = form.find('[name="' + fieldName + '"]:checked').val();
+				var fallback = form.find('[name="' + fieldName + '"]').first().val();
+
+				data[fieldName] = checked || fallback || '0';
+			}
+
+			return data;
+		};
+
+		patched.__spmc4wpEventTicketsPatched = true;
+		commerce.getPurchaserData = patched;
+
+		return true;
+	};
+
+	patch();
+})();
+JS;
+
+		wp_add_inline_script( 'tribe-tickets-commerce-js', $script, 'after' );
+		$this->tickets_commerce_script_added = true;
+	}
+
+	/**
+	 * Get the MC4WP checkbox field name used by this integration.
+	 *
+	 * @return string
+	 */
+	private function get_checkbox_field_name(): string {
+		return ! empty( $this->checkbox_name ) ? $this->checkbox_name : '_mc4wp_subscribe_' . $this->slug;
+	}
+}
