@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SPMC4WP\Core;
 
 use SPMC4WP\Admin\SettingsPage;
+use SPMC4WP\Integrations\WishlistMemberX\IntegrationAdminSettings;
 use SPMC4WP\Runtime\IntegrationLoader;
 
 final class Plugin {
@@ -75,6 +76,7 @@ final class Plugin {
 		}
 
 		(new SettingsPage())->register();
+		(new IntegrationAdminSettings())->register();
 	}
 
 }

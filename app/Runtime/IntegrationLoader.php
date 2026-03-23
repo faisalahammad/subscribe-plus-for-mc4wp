@@ -9,8 +9,6 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Runtime;
 
-use SPMC4WP\Services\Settings;
-
 final class IntegrationLoader {
 	/**
 	 * Register runtime hooks.
@@ -27,11 +25,7 @@ final class IntegrationLoader {
 	 * @return void
 	 */
 	public function register_integrations(): void {
-		if ( ! Settings::is_enabled( 'wishlist-member-x' ) ) {
-			return;
-		}
-
-		if ( ! function_exists( 'mc4wp_register_integration' ) || ! function_exists( 'wishlistmember_instance' ) ) {
+		if ( ! function_exists( 'mc4wp_register_integration' ) ) {
 			return;
 		}
 

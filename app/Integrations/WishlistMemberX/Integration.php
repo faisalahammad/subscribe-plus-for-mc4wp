@@ -44,12 +44,24 @@ final class Integration extends \MC4WP_User_Integration {
 	}
 
 	/**
+	 * Add custom tag defaults to the integration options.
+	 *
+	 * @return array<string, mixed>
+	 */
+	protected function get_default_options() {
+		return array_merge(
+			parent::get_default_options(),
+			TagSettings::defaults()
+		);
+	}
+
+	/**
 	 * Register host plugin hooks.
 	 *
 	 * @return void
 	 */
 	protected function add_hooks() {
-		add_filter( 'wishlistmember_after_registration_form', array( $this, 'append_checkbox' ), 20, 2 );
+		add_filter( 'wishlistmember_registration_page', array( $this, 'inject_checkbox_into_form' ), 20, 2 );
 
 		add_action( 'wishlistmember_user_registered', array( $this, 'subscribe_from_registration' ), 20, 3 );
 		add_action( 'wishlistmember_add_user_levels', array( $this, 'sync_added_levels' ), 20, 3 );
@@ -66,15 +78,15 @@ final class Integration extends \MC4WP_User_Integration {
 	}
 
 	/**
-	 * Append the MC4WP checkbox to Wishlist Member registration forms.
+	 * Inject the MC4WP checkbox into the Wishlist Member registration form.
 	 *
-	 * @param string $content Existing after-form content.
+	 * @param string $content Registration page markup.
 	 * @return string
 	 */
-	public function append_checkbox( string $content, $level_id = null ): string {
-		unset( $level_id );
+	public function inject_checkbox_into_form( string $content, $registration_methods = null ): string {
+		unset( $registration_methods );
 
-		return $content . $this->get_checkbox_html();
+		return RegistrationFormInjector::inject( $content, $this->get_checkbox_html() );
 	}
 
 	/**
@@ -234,15 +246,20 @@ final class Integration extends \MC4WP_User_Integration {
 	 */
 	public function filter_subscriber_data( \MC4WP_MailChimp_Subscriber $subscriber, $related_object_id ): \MC4WP_MailChimp_Subscriber {
 		$context = $this->get_context_for_user( (int) $related_object_id );
-		if ( array() === $context || empty( $context['TAGS'] ) ) {
+		if ( array() === $context ) {
 			return $subscriber;
 		}
 
-		$subscriber->tags = array_values(
-			array_unique(
-				array_merge( (array) $subscriber->tags, (array) $context['TAGS'] )
-			)
+		$resolved_tags = TagSettings::resolve_tags(
+			$this->options,
+			(array) ( $context['TAGS'] ?? array() )
 		);
+
+		if ( array() === $resolved_tags ) {
+			return $subscriber;
+		}
+
+		$subscriber->tags = array_values( array_unique( array_merge( (array) $subscriber->tags, $resolved_tags ) ) );
 
 		return $subscriber;
 	}
