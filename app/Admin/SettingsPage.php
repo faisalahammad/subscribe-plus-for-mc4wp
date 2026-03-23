@@ -10,12 +10,13 @@ declare(strict_types=1);
 namespace SPMC4WP\Admin;
 
 use SPMC4WP\Services\IntegrationRegistry;
+use SPMC4WP\Services\Settings;
 
 final class SettingsPage {
 	/**
 	 * Option name used to persist settings.
 	 */
-	private const OPTION_NAME = 'spmc4wp_settings';
+	private const OPTION_NAME = Settings::OPTION_NAME;
 
 	/**
 	 * Slug for the settings page.
@@ -158,17 +159,6 @@ final class SettingsPage {
 	 * @return array<string, bool>
 	 */
 	private function get_settings(): array {
-		$defaults = IntegrationRegistry::defaults();
-		$settings = get_option( self::OPTION_NAME, array() );
-
-		if ( ! is_array( $settings ) ) {
-			return $defaults;
-		}
-
-		foreach ( array_keys( $defaults ) as $slug ) {
-			$defaults[ $slug ] = ! empty( $settings[ $slug ] );
-		}
-
-		return $defaults;
+		return Settings::all();
 	}
 }

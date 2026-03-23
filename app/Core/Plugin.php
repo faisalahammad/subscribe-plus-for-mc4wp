@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SPMC4WP\Core;
 
 use SPMC4WP\Admin\SettingsPage;
+use SPMC4WP\Runtime\IntegrationLoader;
 
 final class Plugin {
 	/**
@@ -47,6 +48,7 @@ final class Plugin {
 	private function register(): void {
 		add_action( 'plugins_loaded', array( $this, 'load_textdomain' ) );
 		add_action( 'plugins_loaded', array( $this, 'register_admin' ) );
+		(new IntegrationLoader())->register();
 	}
 
 	/**
@@ -74,4 +76,5 @@ final class Plugin {
 
 		(new SettingsPage())->register();
 	}
+
 }
