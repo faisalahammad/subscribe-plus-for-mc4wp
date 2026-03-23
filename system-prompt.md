@@ -122,3 +122,26 @@ IMPORTANT:
 GOAL:
 
 Produce a clean, production-ready, scalable WordPress plugin with AI-assisted development workflow.
+
+---
+
+KNOWLEDGE EXTRACTION MODE:
+
+When asked to analyze a plugin:
+
+- Scan entire plugin codebase
+- Extract architecture, hooks, APIs
+- Do NOT implement anything
+- Save structured knowledge into /docs/knowledge/{plugin}.md
+
+This file must include:
+
+- Plugin architecture overview
+- Key classes and responsibilities
+- Available hooks (actions/filters)
+- Public APIs/functions
+- Data flow (how user becomes subscriber)
+- Safe extension points
+- Risks or limitations
+
+This knowledge will be reused in future tasks.
