@@ -21,6 +21,11 @@ class Integration extends \MC4WP_Integration {
 	public const ORDER_CONSENT_META_KEY = '_spmc4wp_event_tickets_order_optin';
 
 	/**
+	 * Tickets Commerce order subscription marker meta key.
+	 */
+	private const ORDER_SUBSCRIBED_META_KEY = '_spmc4wp_event_tickets_order_subscribed';
+
+	/**
 	 * Cached RSVP order context service.
 	 *
 	 * @var OrderContextService|null
@@ -49,6 +54,13 @@ class Integration extends \MC4WP_Integration {
 	private bool $tickets_commerce_script_added = false;
 
 	/**
+	 * Tickets Commerce orders queued for end-of-request processing.
+	 *
+	 * @var array<int, int>
+	 */
+	private array $pending_tickets_commerce_order_ids = array();
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $slug    Integration slug.
@@ -74,10 +86,12 @@ class Integration extends \MC4WP_Integration {
 		add_action( 'tribe_template_after_include:tickets/v2/commerce/checkout/purchaser-info/email', array( $this, 'render_tickets_commerce_checkbox' ), 20, 3 );
 		add_action( 'event_tickets_rsvp_tickets_generated', array( $this, 'subscribe_from_rsvp_order' ), 20, 3 );
 		add_action( 'tec_tickets_commerce_order_status_completed', array( $this, 'subscribe_from_tickets_commerce_order' ), 20, 3 );
+		add_action( 'shutdown', array( $this, 'process_pending_tickets_commerce_orders' ), 20, 0 );
 
 		add_filter( 'tec_tickets_commerce_order_purchaser_data', array( $this, 'capture_tickets_commerce_purchaser_data' ), 20, 2 );
 		add_filter( 'tec_tickets_commerce_order_create_args', array( $this, 'add_tickets_commerce_consent_to_order_args' ), 20, 2 );
 		add_filter( 'tec_tickets_commerce_order_upsert_args', array( $this, 'add_tickets_commerce_consent_to_order_args' ), 20, 2 );
+		add_filter( 'rest_request_before_callbacks', array( $this, 'capture_tickets_commerce_rest_request' ), 20, 3 );
 	}
 
 	/**
@@ -170,26 +184,32 @@ class Integration extends \MC4WP_Integration {
 			$order_id = (int) $post->ID;
 		}
 
-		if ( $order_id <= 0 || ! $this->tickets_commerce_order_opted_in( $order_id ) ) {
+		if ( $order_id <= 0 || ! $this->tickets_commerce_order_opted_in( $order_id ) || $this->tickets_commerce_order_already_subscribed( $order_id ) ) {
 			return;
 		}
 
-		$context = $this->get_commerce_order_context_service()->get_by_order_id( $order_id );
-		if ( array() === $context || empty( $context['primary_attendee'] ) ) {
+		$this->pending_tickets_commerce_order_ids[ $order_id ] = $order_id;
+	}
+
+	/**
+	 * Process any queued Tickets Commerce orders after checkout flag actions have finished.
+	 *
+	 * Event Tickets completes attendee generation later in the same request than the initial
+	 * `completed` status hook, so we defer Mailchimp subscription work until shutdown.
+	 *
+	 * @return void
+	 */
+	public function process_pending_tickets_commerce_orders(): void {
+		if ( array() === $this->pending_tickets_commerce_order_ids ) {
 			return;
 		}
 
-		$payload = SubscriptionDataBuilder::build( (array) $context['primary_attendee'] );
-		if ( ! is_email( $payload['EMAIL'] ) ) {
-			return;
-		}
+		$order_ids = array_values( array_unique( $this->pending_tickets_commerce_order_ids ) );
+		$this->pending_tickets_commerce_order_ids = array();
 
-		$result = $this->perform_subscribe( $payload, $order_id );
-		if ( ! $result ) {
-			return;
+		foreach ( $order_ids as $order_id ) {
+			$this->process_tickets_commerce_order( (int) $order_id );
 		}
-
-		$this->persist_consent( (array) ( $context['attendee_ids'] ?? array() ) );
 	}
 
 	/**
@@ -228,13 +248,41 @@ class Integration extends \MC4WP_Integration {
 			return $args;
 		}
 
-		if ( empty( $args['meta_input'] ) || ! is_array( $args['meta_input'] ) ) {
-			$args['meta_input'] = array();
-		}
-
-		$args['meta_input'][ self::ORDER_CONSENT_META_KEY ] = $this->pending_tickets_commerce_optin ? 1 : 0;
+		$args[ self::ORDER_CONSENT_META_KEY ] = $this->pending_tickets_commerce_optin ? 1 : 0;
 
 		return $args;
+	}
+
+	/**
+	 * Capture Tickets Commerce opt-in values from REST create-order requests.
+	 *
+	 * Logged-in purchasers can bypass the standard purchaser-data filter, so this keeps
+	 * the opt-in available for later order meta persistence.
+	 *
+	 * @param mixed $response Current REST pre-callback response.
+	 * @param mixed $handler  REST route handler.
+	 * @param mixed $request  REST request object.
+	 * @return mixed
+	 */
+	public function capture_tickets_commerce_rest_request( $response, $handler, $request ) {
+		unset( $handler );
+
+		if ( ! is_object( $request ) || ! method_exists( $request, 'get_route' ) || ! method_exists( $request, 'get_json_params' ) ) {
+			return $response;
+		}
+
+		$route = (string) $request->get_route();
+		if ( ! preg_match( '#/commerce/[^/]+/order$#', $route ) ) {
+			return $response;
+		}
+
+		if ( method_exists( $request, 'get_method' ) && 'POST' !== strtoupper( (string) $request->get_method() ) ) {
+			return $response;
+		}
+
+		$this->pending_tickets_commerce_optin = $this->extract_tickets_commerce_optin( (array) $request->get_json_params() );
+
+		return $response;
 	}
 
 	/**
@@ -305,6 +353,20 @@ class Integration extends \MC4WP_Integration {
 	}
 
 	/**
+	 * Determine whether a Tickets Commerce order has already been subscribed.
+	 *
+	 * @param int $order_id Tickets Commerce order ID.
+	 * @return bool
+	 */
+	private function tickets_commerce_order_already_subscribed( int $order_id ): bool {
+		if ( ! function_exists( 'get_post_meta' ) ) {
+			return false;
+		}
+
+		return 1 === (int) get_post_meta( $order_id, self::ORDER_SUBSCRIBED_META_KEY, true );
+	}
+
+	/**
 	 * Extract the Tickets Commerce opt-in value from the checkout request.
 	 *
 	 * @param array<string, mixed> $data Raw checkout request data.
@@ -371,6 +433,40 @@ JS;
 
 		wp_add_inline_script( 'tribe-tickets-commerce-js', $script, 'after' );
 		$this->tickets_commerce_script_added = true;
+	}
+
+	/**
+	 * Subscribe a completed Tickets Commerce order once attendees exist.
+	 *
+	 * @param int $order_id Tickets Commerce order ID.
+	 * @return void
+	 */
+	private function process_tickets_commerce_order( int $order_id ): void {
+		if (
+			$order_id <= 0
+			|| ! $this->tickets_commerce_order_opted_in( $order_id )
+			|| $this->tickets_commerce_order_already_subscribed( $order_id )
+		) {
+			return;
+		}
+
+		$context = $this->get_commerce_order_context_service()->get_by_order_id( $order_id );
+		if ( array() === $context || empty( $context['primary_attendee'] ) ) {
+			return;
+		}
+
+		$payload = SubscriptionDataBuilder::build( (array) $context['primary_attendee'] );
+		if ( ! is_email( $payload['EMAIL'] ) ) {
+			return;
+		}
+
+		$result = $this->perform_subscribe( $payload, $order_id );
+		if ( ! $result ) {
+			return;
+		}
+
+		update_post_meta( $order_id, self::ORDER_SUBSCRIBED_META_KEY, 1 );
+		$this->persist_consent( (array) ( $context['attendee_ids'] ?? array() ) );
 	}
 
 	/**

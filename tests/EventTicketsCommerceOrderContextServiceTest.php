@@ -41,7 +41,7 @@ $GLOBALS['spmc4wp_post_meta']              = array(
 );
 
 function tribe(string $service) {
-	if ('TEC\\Tickets\\Commerce\\Module' !== ltrim($service, '\\')) {
+	if ('TEC\\Tickets\\Commerce\\Module' !== $service) {
 		fwrite(STDERR, 'Unexpected tribe() service lookup: ' . $service . PHP_EOL);
 		exit(1);
 	}

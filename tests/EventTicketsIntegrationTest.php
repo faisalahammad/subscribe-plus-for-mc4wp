@@ -125,6 +125,30 @@ class WP_Post {
 	}
 }
 
+final class FakeRestRequest {
+	private string $route;
+	private string $method;
+	private array $json_params;
+
+	public function __construct(string $route, string $method, array $json_params) {
+		$this->route       = $route;
+		$this->method      = $method;
+		$this->json_params = $json_params;
+	}
+
+	public function get_route(): string {
+		return $this->route;
+	}
+
+	public function get_method(): string {
+		return $this->method;
+	}
+
+	public function get_json_params(): array {
+		return $this->json_params;
+	}
+}
+
 class SPMC4WP_Tickets_Commerce_Order_Stub {
 	public static string $purchaser_full_name_meta_key = '_tec_tc_order_purchaser_full_name';
 	public static string $purchaser_email_meta_key     = '_tec_tc_order_purchaser_email';
@@ -285,9 +309,11 @@ assert_registered_hook($GLOBALS['spmc4wp_registered_actions'], 'tribe_template_a
 assert_registered_hook($GLOBALS['spmc4wp_registered_actions'], 'tribe_template_after_include:tickets/v2/commerce/checkout/purchaser-info/email', 'Integration should hook the Tickets Commerce purchaser email template.');
 assert_registered_hook($GLOBALS['spmc4wp_registered_actions'], 'event_tickets_rsvp_tickets_generated', 'Integration should hook the RSVP order completion action.');
 assert_registered_hook($GLOBALS['spmc4wp_registered_actions'], 'tec_tickets_commerce_order_status_completed', 'Integration should hook the Tickets Commerce completed order action.');
+assert_registered_hook($GLOBALS['spmc4wp_registered_actions'], 'shutdown', 'Integration should defer Tickets Commerce processing until shutdown.');
 assert_registered_hook($GLOBALS['spmc4wp_registered_filters'], 'tec_tickets_commerce_order_purchaser_data', 'Integration should capture Tickets Commerce purchaser data.');
 assert_registered_hook($GLOBALS['spmc4wp_registered_filters'], 'tec_tickets_commerce_order_create_args', 'Integration should persist Tickets Commerce opt-in on order creation.');
 assert_registered_hook($GLOBALS['spmc4wp_registered_filters'], 'tec_tickets_commerce_order_upsert_args', 'Integration should persist Tickets Commerce opt-in on order updates.');
+assert_registered_hook($GLOBALS['spmc4wp_registered_filters'], 'rest_request_before_callbacks', 'Integration should capture Tickets Commerce opt-in from REST order requests.');
 
 ob_start();
 $integration->render_checkbox(array());
@@ -381,7 +407,27 @@ $purchaser = $integration->capture_tickets_commerce_purchaser_data(
 assert_same('grace@example.com', $purchaser['purchaser_email'], 'Tickets Commerce purchaser capture should preserve purchaser email.');
 
 $create_args = $integration->add_tickets_commerce_consent_to_order_args(array('meta_input' => array()));
-assert_same(1, $create_args['meta_input'][Integration::ORDER_CONSENT_META_KEY], 'Tickets Commerce order args should store opt-in meta when the checkbox is checked.');
+assert_same(1, $create_args[Integration::ORDER_CONSENT_META_KEY], 'Tickets Commerce order args should store opt-in on the top-level repository args.');
+
+$logged_in_request_integration = new TestableEventTicketsIntegration(
+	new FakeOrderContextService(array()),
+	new FakeCommerceOrderContextService(array())
+);
+$logged_in_request_integration->capture_tickets_commerce_rest_request(
+	null,
+	array(),
+	new FakeRestRequest(
+		'/tribe/tickets/v1/commerce/stripe/order',
+		'POST',
+		array(
+			'purchaser' => array(
+				'_mc4wp_subscribe_event-tickets' => '1',
+			),
+		)
+	)
+);
+$logged_in_request_args = $logged_in_request_integration->add_tickets_commerce_consent_to_order_args(array('meta_input' => array()));
+assert_same(1, $logged_in_request_args[Integration::ORDER_CONSENT_META_KEY], 'Tickets Commerce should preserve opt-in from REST order requests even when purchaser filters are skipped.');
 
 $commerce_context = array(
 	'order_id'         => 801,
@@ -412,18 +458,25 @@ $commerce_integration = new TestableEventTicketsIntegration(
 	new FakeCommerceOrderContextService($commerce_context)
 );
 $commerce_integration->subscribe_from_tickets_commerce_order(null, null, new WP_Post(801));
+assert_same(0, count($commerce_integration->subscriptions), 'Tickets Commerce should wait until deferred processing before subscribing.');
+$commerce_integration->process_pending_tickets_commerce_orders();
 
-assert_same(1, count($commerce_integration->subscriptions), 'Tickets Commerce should subscribe once when an order reaches completed status.');
+assert_same(1, count($commerce_integration->subscriptions), 'Tickets Commerce should subscribe once after deferred processing runs.');
 assert_same(801, $commerce_integration->subscriptions[0]['related_object_id'], 'Tickets Commerce should use the order ID as the related object ID.');
 assert_same('grace@example.com', $commerce_integration->subscriptions[0]['data']['EMAIL'], 'Tickets Commerce should subscribe the purchaser email.');
 assert_same(1, $GLOBALS['spmc4wp_post_meta'][301][Integration::CONSENT_META_KEY], 'Tickets Commerce should persist consent on the first generated attendee.');
 assert_same(1, $GLOBALS['spmc4wp_post_meta'][302][Integration::CONSENT_META_KEY], 'Tickets Commerce should persist consent on every attendee generated for the order.');
+
+$commerce_integration->subscribe_from_tickets_commerce_order(null, null, new WP_Post(801));
+$commerce_integration->process_pending_tickets_commerce_orders();
+assert_same(1, count($commerce_integration->subscriptions), 'Tickets Commerce should not subscribe the same order twice after it has been marked as processed.');
 
 $no_consent = new TestableEventTicketsIntegration(
 	new FakeOrderContextService(array()),
 	new FakeCommerceOrderContextService($commerce_context)
 );
 $no_consent->subscribe_from_tickets_commerce_order(null, null, new WP_Post(802));
+$no_consent->process_pending_tickets_commerce_orders();
 assert_same(0, count($no_consent->subscriptions), 'Tickets Commerce should not subscribe orders that never opted in.');
 
 echo 'EventTicketsIntegrationTest passed' . PHP_EOL;

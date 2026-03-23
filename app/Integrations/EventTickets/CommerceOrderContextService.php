@@ -17,11 +17,11 @@ class CommerceOrderContextService {
 	 * @return array<string, mixed>
 	 */
 	public function get_by_order_id( int $order_id ): array {
-		if ( $order_id <= 0 || ! function_exists( 'tribe' ) || ! class_exists( '\TEC\Tickets\Commerce\Module' ) ) {
+		if ( $order_id <= 0 || ! function_exists( 'tribe' ) || ! class_exists( 'TEC\Tickets\Commerce\Module' ) ) {
 			return array();
 		}
 
-		$provider = tribe( '\TEC\Tickets\Commerce\Module' );
+		$provider = tribe( 'TEC\Tickets\Commerce\Module' );
 		if ( ! is_object( $provider ) || ! method_exists( $provider, 'get_attendees_by_order_id' ) ) {
 			return array();
 		}
@@ -63,11 +63,11 @@ class CommerceOrderContextService {
 	 * @return array<string, string>
 	 */
 	private function get_purchaser_data( int $order_id ): array {
-		if ( ! function_exists( 'get_post_meta' ) || ! class_exists( '\TEC\Tickets\Commerce\Order' ) ) {
+		if ( ! function_exists( 'get_post_meta' ) || ! class_exists( 'TEC\Tickets\Commerce\Order' ) ) {
 			return array();
 		}
 
-		$order_class = '\TEC\Tickets\Commerce\Order';
+		$order_class = 'TEC\Tickets\Commerce\Order';
 		$name_key    = $order_class::$purchaser_full_name_meta_key ?? '';
 		$email_key   = $order_class::$purchaser_email_meta_key ?? '';
 		$name        = '' !== $name_key ? trim( (string) get_post_meta( $order_id, $name_key, true ) ) : '';
