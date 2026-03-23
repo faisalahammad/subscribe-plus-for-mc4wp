@@ -75,7 +75,7 @@ final class TagSettingsRenderer {
 				}
 				function updateRow() {
 					var selected = document.querySelector('input[name="<?php echo esc_js( $field_name . '[tag_mode]' ); ?>"]:checked');
-					var shouldShow = selected && selected.value !== '<?php echo esc_js( TagSettings::MODE_NONE ); ?>';
+					var shouldShow = selected && selected.value === '<?php echo esc_js( TagSettings::MODE_CUSTOM ); ?>';
 					row.style.display = shouldShow ? '' : 'none';
 				}
 				for (var i = 0; i < radios.length; i++) {

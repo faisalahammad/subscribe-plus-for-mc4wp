@@ -62,6 +62,7 @@ final class Integration extends \MC4WP_User_Integration {
 	 */
 	protected function add_hooks() {
 		add_filter( 'wishlistmember_registration_page', array( $this, 'inject_checkbox_into_form' ), 20, 2 );
+		add_filter( 'mc4wp_integration_' . $this->slug . '_checkbox_attributes', array( $this, 'filter_checkbox_attributes' ) );
 
 		add_action( 'wishlistmember_user_registered', array( $this, 'subscribe_from_registration' ), 20, 3 );
 		add_action( 'wishlistmember_add_user_levels', array( $this, 'sync_added_levels' ), 20, 3 );
@@ -87,6 +88,25 @@ final class Integration extends \MC4WP_User_Integration {
 		unset( $registration_methods );
 
 		return RegistrationFormInjector::inject( $content, $this->get_checkbox_html() );
+	}
+
+	/**
+	 * Add spacing between the opt-in checkbox and label text.
+	 *
+	 * @param array<string, string> $attributes Checkbox attributes.
+	 * @return array<string, string>
+	 */
+	public function filter_checkbox_attributes( $attributes ): array {
+		$attributes = (array) $attributes;
+		$style      = isset( $attributes['style'] ) ? trim( (string) $attributes['style'] ) : '';
+
+		if ( '' !== $style && ';' !== substr( $style, -1 ) ) {
+			$style .= ';';
+		}
+
+		$attributes['style'] = trim( $style . ' margin-right: 5px;' );
+
+		return $attributes;
 	}
 
 	/**
