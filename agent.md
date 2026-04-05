@@ -3,31 +3,41 @@
 Plugin: Subscribe Plus for MC4WP
 
 Base Plugin:
-
 - mailchimp-for-wordpress
 
 Integrations:
-
-- wishlist-member-x
-- the-events-calendar
-- events-calendar-pro
-- event-tickets-plus
+- bit-form
+- divi
+- elementor
+- event-tickets
 - eventin-pro
+- everest-forms
+- fluentform
+- formidable
+- forminator
+- happyforms
+- jetformbuilder
+- jetpack
+- kadence-blocks
+- metform
+- quillforms
+- sureforms
+- the-events-calendar
+- userfeedback-lite
+- wishlist-member-x
+- ws-form
 
 Architecture:
-
 - Modular integrations
 - Toggle-based system
 - Gutenberg UI (@wordpress/components)
 
-Rules:
+Paths:
+- External plugins: /resources/plugins/
+- Skills: .agents/skills/wp-plugin-development/SKILL.md
+- Tests: /tests/Integration/
+- Knowledge docs: /docs/knowledge/
 
-- No direct plugin modification
-- Use hooks only
-- Tests required
-
-External Plugins Location:
-/resources/plugins
-
-Building Plugin:
-- When building the plugin zip file, ensure to EXCLUDE development and testing files: `resources/*`, `tests/*`, `docs/*`, `bin/*`, `.tmp-package/*`, `assets/src/*`, `node_modules/*`, `*.md`, `.github/*`, `.git/*`, `.gitignore`, and `.DS_Store`.
+Build exclusions:
+resources/*, tests/*, docs/*, bin/*, .tmp-package/*, assets/src/*,
+node_modules/*, *.md, .github/*, .git/*, .gitignore, .DS_Store
