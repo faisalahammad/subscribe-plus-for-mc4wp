@@ -43,5 +43,10 @@ final class IntegrationLoader {
 			'fluent-forms',
 			'\SPMC4WP\Integrations\FluentForms\Integration'
 		);
+
+		mc4wp_register_integration(
+			'bit-form',
+			'\SPMC4WP\Integrations\BitForm\Integration'
+		);
 	}
 }

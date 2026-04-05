@@ -1,0 +1,19 @@
+/**
+ * Bit Form integration – MC4WP checkbox positioning.
+ *
+ * Bit Form renders the helper-text container AFTER the button field wrapper
+ * in the DOM. We use flexbox ordering to visually reposition the MC4WP
+ * checkbox (injected inside helperTxt) ABOVE the submit button.
+ */
+
+/* Make the button's input-wrapper a flex column so children can be reordered. */
+.bf-inp-wrp.bf-input-wrapper:has(.mc4wp-checkbox) {
+	display: flex;
+	flex-direction: column;
+}
+
+/* Pull the helper-text container (containing the checkbox) above the button. */
+.bf-hlp-txt.bf-helper-text-container:has(.mc4wp-checkbox) {
+	order: -1;
+	margin-bottom: 8px;
+}

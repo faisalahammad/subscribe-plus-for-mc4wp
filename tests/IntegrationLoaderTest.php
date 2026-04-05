@@ -39,9 +39,10 @@ assert_same('plugins_loaded', $GLOBALS['spmc4wp_registered_actions'][0]['hook'],
 
 $loader->register_integrations();
 
-assert_same(3, count($GLOBALS['spmc4wp_registered_integrations']), 'Loader should register only the active MC4WP integrations.');
-assert_same('wishlist-member-x', $GLOBALS['spmc4wp_registered_integrations'][0]['slug'], 'Loader should register the wishlist-member-x slug.');
-assert_same('event-tickets', $GLOBALS['spmc4wp_registered_integrations'][1]['slug'], 'Loader should register the event-tickets slug.');
-assert_same('fluent-forms', $GLOBALS['spmc4wp_registered_integrations'][2]['slug'], 'Loader should register the fluent-forms slug.');
+assert_same( 4, count( $GLOBALS['spmc4wp_registered_integrations'] ), 'Loader should register only the active MC4WP integrations.' );
+assert_same( 'wishlist-member-x', $GLOBALS['spmc4wp_registered_integrations'][0]['slug'], 'Loader should register the wishlist-member-x slug.' );
+assert_same( 'event-tickets', $GLOBALS['spmc4wp_registered_integrations'][1]['slug'], 'Loader should register the event-tickets slug.' );
+assert_same( 'fluent-forms', $GLOBALS['spmc4wp_registered_integrations'][2]['slug'], 'Loader should register the fluent-forms slug.' );
+assert_same( 'bit-form', $GLOBALS['spmc4wp_registered_integrations'][3]['slug'], 'Loader should register the bit-form slug.' );
 
 echo 'IntegrationLoaderTest passed' . PHP_EOL;
