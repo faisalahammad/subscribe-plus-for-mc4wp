@@ -1,0 +1,192 @@
+<?php
+/**
+ * Fluent Forms MC4WP integration.
+ *
+ * @package SPMC4WP\Integrations\FluentForms
+ */
+
+declare(strict_types=1);
+
+namespace SPMC4WP\Integrations\FluentForms;
+
+class Integration extends \MC4WP_Integration {
+	/**
+	 * Constructor.
+	 *
+	 * @param string $slug    Integration slug.
+	 * @param array  $options MC4WP integration options.
+	 */
+	public function __construct( $slug, array $options ) {
+		parent::__construct( $slug, $options );
+
+		$this->name        = 'Fluent Forms';
+		$this->description = 'Subscribes Fluent Forms submitters when they opt in.';
+	}
+
+	/**
+	 * Register Fluent Forms hooks.
+	 *
+	 * @return void
+	 */
+	protected function add_hooks() {
+		( new Hooks( $this ) )->register();
+	}
+
+	/**
+	 * Render the MC4WP checkbox near the standard Fluent Forms submit button.
+	 *
+	 * @param array<string, mixed> $button Fluent Forms submit button config.
+	 * @param object               $form   Fluent Forms form object.
+	 * @return void
+	 */
+	public function render_standard_checkbox( array $button = array(), object $form = null ): void {
+		unset( $button, $form );
+
+		$this->output_checkbox();
+	}
+
+	/**
+	 * Inject a conversational checkbox field into the form schema.
+	 *
+	 * @param object $form Fluent Forms form object.
+	 * @return object
+	 */
+	public function inject_conversational_checkbox( object $form ): object {
+		if ( ! $this->is_conversational_form( $form ) ) {
+			return $form;
+		}
+
+		return ConversationalFieldInjector::inject(
+			$form,
+			$this->get_checkbox_field_name(),
+			(string) $this->options['label'],
+			! empty( $this->options['precheck'] )
+		);
+	}
+
+	/**
+	 * Subscribe a Fluent Forms submission when the opt-in was checked.
+	 *
+	 * @param int|string           $insert_id Submission ID.
+	 * @param array<string, mixed> $form_data Normalized submission data.
+	 * @param object               $form      Fluent Forms form object.
+	 * @return void
+	 */
+	public function handle_submission( $insert_id, array $form_data, object $form ): void {
+		if ( ! $this->submission_opted_in( $form_data, $form ) ) {
+			return;
+		}
+
+		$payload = SubscriptionDataBuilder::build( $form, $form_data );
+		if ( ! is_email( $payload['EMAIL'] ) ) {
+			return;
+		}
+
+		$this->perform_subscribe( $payload, $insert_id );
+	}
+
+	/**
+	 * Check whether Fluent Forms is installed.
+	 *
+	 * @return bool
+	 */
+	public function is_installed() {
+		return defined( 'FLUENTFORM' );
+	}
+
+	/**
+	 * Call the parent MC4WP subscribe method.
+	 *
+	 * @param array<string, string> $data              Subscriber payload.
+	 * @param int|string            $related_object_id Related object ID.
+	 * @return bool
+	 */
+	protected function perform_subscribe( array $data, $related_object_id = 0 ): bool {
+		return parent::subscribe( $data, $related_object_id );
+	}
+
+	/**
+	 * Return the MC4WP checkbox field name.
+	 *
+	 * @return string
+	 */
+	private function get_checkbox_field_name(): string {
+		return '_mc4wp_subscribe_' . $this->slug;
+	}
+
+	/**
+	 * Determine whether a Fluent Forms submission opted in.
+	 *
+	 * @param array<string, mixed> $form_data Submitted form data.
+	 * @return bool
+	 */
+	private function submission_opted_in( array $form_data, object $form ): bool {
+		$checkbox_name = $this->get_checkbox_field_name();
+		$value         = $form_data[ $checkbox_name ] ?? null;
+
+		if ( $this->is_checked_value( $value ) ) {
+			return true;
+		}
+
+		if ( $this->is_conversational_form( $form ) ) {
+			return false;
+		}
+
+		// Fluent Forms AJAX submissions structure all inputs under `$_POST['data']` as a URL-encoded string.
+		if ( isset( $_POST['data'] ) && is_string( $_POST['data'] ) ) {
+			parse_str( wp_unslash( $_POST['data'] ), $parsed_data );
+			if ( isset( $parsed_data[ $checkbox_name ] ) && $this->is_checked_value( $parsed_data[ $checkbox_name ] ) ) {
+				return true;
+			}
+		}
+
+		return $this->checkbox_was_checked();
+	}
+
+	/**
+	 * Determine whether a checkbox-like value should count as checked.
+	 *
+	 * @param mixed $value Checkbox value.
+	 * @return bool
+	 */
+	private function is_checked_value( $value ): bool {
+		if ( is_array( $value ) ) {
+			$value = array_filter(
+				array_map( 'strval', $value ),
+				static function ( string $item ): bool {
+					return '' !== $item && '0' !== $item && 'false' !== strtolower( $item );
+				}
+			);
+
+			return array() !== array_values( $value );
+		}
+
+		if ( is_bool( $value ) ) {
+			return $value;
+		}
+
+		$value = strtolower( trim( (string) $value ) );
+
+		return in_array( $value, array( '1', 'true', 'yes', 'on' ), true );
+	}
+
+	/**
+	 * Determine whether the given Fluent Forms form is conversational.
+	 *
+	 * @param object $form Fluent Forms form object.
+	 * @return bool
+	 */
+	private function is_conversational_form( object $form ): bool {
+		$form_id = isset( $form->id ) ? (int) $form->id : 0;
+		if ( $form_id <= 0 ) {
+			return false;
+		}
+
+		$helper_class = '\FluentForm\App\Helpers\Helper';
+		if ( ! class_exists( $helper_class ) || ! method_exists( $helper_class, 'isConversionForm' ) ) {
+			return false;
+		}
+
+		return (bool) $helper_class::isConversionForm( $form_id );
+	}
+}

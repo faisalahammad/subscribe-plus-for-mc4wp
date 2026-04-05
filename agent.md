@@ -28,3 +28,6 @@ Rules:
 
 External Plugins Location:
 /resources/plugins
+
+Building Plugin:
+- When building the plugin zip file, ensure to EXCLUDE development and testing files: `resources/*`, `tests/*`, `docs/*`, `bin/*`, `.tmp-package/*`, `assets/src/*`, `node_modules/*`, `*.md`, `.github/*`, `.git/*`, `.gitignore`, and `.DS_Store`.

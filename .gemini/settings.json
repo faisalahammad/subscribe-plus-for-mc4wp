@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "brave": {
+      "url": "https://server.smithery.ai/brave/mcp",
+      "type": "http"
+    }
+  }
+}

@@ -38,5 +38,10 @@ final class IntegrationLoader {
 			'event-tickets',
 			'\SPMC4WP\Integrations\EventTickets\Integration'
 		);
+
+		mc4wp_register_integration(
+			'fluent-forms',
+			'\SPMC4WP\Integrations\FluentForms\Integration'
+		);
 	}
 }
