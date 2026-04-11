@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Runtime;
 
+/**
+ * Runtime integration loader.
+ */
 final class IntegrationLoader {
 	/**
 	 * Register runtime hooks.
@@ -52,6 +55,11 @@ final class IntegrationLoader {
 		mc4wp_register_integration(
 			'everest-forms',
 			'\SPMC4WP\Integrations\EverestForms\Integration'
+		);
+
+		mc4wp_register_integration(
+			'formidable',
+			'\SPMC4WP\Integrations\Formidable\Integration'
 		);
 	}
 }
