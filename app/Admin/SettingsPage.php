@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Admin;
 
+/**
+ * Registers the Subscribe Plus admin submenu page.
+ */
 final class SettingsPage {
 	/**
 	 * Slug for the settings page.
@@ -32,12 +35,12 @@ final class SettingsPage {
 	 */
 	public function add_menu_item( array $items ): array {
 		$items[] = array(
-			'title'      => __( 'Subscribe Plus', 'subscribe-plus-for-mc4wp' ),
-			'text'       => __( 'Subscribe Plus', 'subscribe-plus-for-mc4wp' ),
-			'slug'       => self::PAGE_SLUG,
-			'parent_slug'=> 'mailchimp-for-wp',
-			'callback'   => array( $this, 'render_page' ),
-			'position'   => 90,
+			'title'       => __( 'Subscribe Plus', 'subscribe-plus-for-mc4wp' ),
+			'text'        => __( 'Subscribe Plus', 'subscribe-plus-for-mc4wp' ),
+			'slug'        => self::PAGE_SLUG,
+			'parent_slug' => 'mailchimp-for-wp',
+			'callback'    => array( $this, 'render_page' ),
+			'position'    => 90,
 		);
 
 		return $items;

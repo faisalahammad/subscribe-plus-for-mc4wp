@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\BitForm;
 
+/**
+ * Registers Bit Form rendering and submission hooks.
+ */
 final class Hooks {
 	/**
 	 * Integration instance.

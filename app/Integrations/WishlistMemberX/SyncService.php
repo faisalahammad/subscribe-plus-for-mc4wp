@@ -9,13 +9,16 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+/**
+ * Orchestrates Mailchimp sync operations for WishList Member users.
+ */
 final class SyncService {
 	/**
 	 * Build the payload context for a given user and lifecycle event.
 	 *
-	 * @param \WP_User            $user            WordPress user.
-	 * @param string              $event           Lifecycle event key.
-	 * @param array<int, string>  $inactive_levels Levels that just lost access.
+	 * @param \WP_User           $user            WordPress user.
+	 * @param string             $event           Lifecycle event key.
+	 * @param array<int, string> $inactive_levels Levels that just lost access.
 	 * @return array<string, mixed>
 	 */
 	public function build_context( \WP_User $user, string $event, array $inactive_levels = array() ): array {

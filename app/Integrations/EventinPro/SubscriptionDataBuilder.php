@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EventinPro;
 
+/**
+ * Builds normalized subscriber payloads from Eventin Pro attendees.
+ */
 final class SubscriptionDataBuilder {
 	/**
 	 * Build MC4WP merge data from an Eventin context payload.

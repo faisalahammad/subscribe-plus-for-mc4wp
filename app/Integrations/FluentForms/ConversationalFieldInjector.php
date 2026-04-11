@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\FluentForms;
 
+/**
+ * Appends a conversational opt-in field to Fluent Forms schemas.
+ */
 final class ConversationalFieldInjector {
 	/**
 	 * Append an opt-in checkbox field to a Fluent Forms conversational schema.
@@ -25,25 +28,25 @@ final class ConversationalFieldInjector {
 		}
 
 		foreach ( $form->fields['fields'] as $field ) {
-			if ( $field_name === (string) ( $field['attributes']['name'] ?? '' ) ) {
+			if ( (string) ( $field['attributes']['name'] ?? '' ) === $field_name ) {
 				return $form;
 			}
 		}
 
 		$form->fields['fields'][] = array(
-			'element'       => 'input_checkbox',
-			'attributes'    => array(
+			'element'        => 'input_checkbox',
+			'attributes'     => array(
 				'type'  => 'checkbox',
 				'name'  => $field_name,
 				'value' => $prechecked ? array( '1' ) : array(),
 			),
-			'settings'      => array(
-				'container_class' => 'spmc4wp-fluent-forms-optin',
-				'label'           => $label,
-				'admin_field_label' => 'Subscribe Plus Opt-in',
-				'label_placement' => '',
-				'help_message'    => '',
-				'validation_rules' => array(
+			'settings'       => array(
+				'container_class'    => 'spmc4wp-fluent-forms-optin',
+				'label'              => $label,
+				'admin_field_label'  => 'Subscribe Plus Opt-in',
+				'label_placement'    => '',
+				'help_message'       => '',
+				'validation_rules'   => array(
 					'required' => array(
 						'value'   => false,
 						'message' => '',
@@ -51,14 +54,14 @@ final class ConversationalFieldInjector {
 				),
 				'conditional_logics' => array(),
 			),
-			'options'       => array(
+			'options'        => array(
 				'1' => $label,
 			),
 			'editor_options' => array(
 				'title'    => 'Check Box',
 				'template' => 'inputCheckbox',
 			),
-			'uniqElKey'     => 'spmc4wp_fluent_forms_optin',
+			'uniqElKey'      => 'spmc4wp_fluent_forms_optin',
 		);
 
 		return $form;

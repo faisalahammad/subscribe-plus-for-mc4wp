@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\BitForm;
 
+/**
+ * Builds normalized subscriber payloads from Bit Form entries.
+ */
 final class SubscriptionDataBuilder {
 	/**
 	 * Build a normalised MC4WP payload from a Bit Form submission.
@@ -70,7 +73,7 @@ final class SubscriptionDataBuilder {
 						}
 					}
 				}
-				unset( $meta ); // break reference
+					unset( $meta ); // Break the foreach-by-reference binding.
 			}
 		}
 

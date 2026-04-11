@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+/**
+ * Registers the WishList Member X admin settings section.
+ */
 final class IntegrationAdminSettings {
 	/**
 	 * Integration slug.
@@ -28,7 +31,7 @@ final class IntegrationAdminSettings {
 	/**
 	 * Render tag settings on the MC4WP integration page.
 	 *
-	 * @param object              $integration Integration instance.
+	 * @param object               $integration Integration instance.
 	 * @param array<string, mixed> $opts       Current options.
 	 * @return void
 	 */
@@ -37,7 +40,8 @@ final class IntegrationAdminSettings {
 			return;
 		}
 
-		echo TagSettingsRenderer::render( self::SLUG, $opts );
+		$markup = TagSettingsRenderer::render( self::SLUG, $opts );
+		echo $markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer returns escaped admin settings HTML.
 	}
 
 	/**

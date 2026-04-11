@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EventinPro;
 
+/**
+ * Resolves persisted RSVP attendee context from Eventin Pro.
+ */
 class RsvpContextService {
 	/**
 	 * Fetch normalized Eventin RSVP context for a parent attendee submission.
@@ -29,7 +32,7 @@ class RsvpContextService {
 				'posts_per_page' => 1,
 				'orderby'        => 'ID',
 				'order'          => 'DESC',
-				'meta_query'     => array(
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Eventin stores RSVP lookup keys in post meta.
 					array(
 						'key'   => 'event_id',
 						'value' => $event_id,

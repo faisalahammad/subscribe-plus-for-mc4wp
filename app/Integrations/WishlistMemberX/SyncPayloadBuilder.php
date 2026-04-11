@@ -9,15 +9,18 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+/**
+ * Builds normalized subscriber payloads for WishList Member syncs.
+ */
 final class SyncPayloadBuilder {
 	/**
 	 * Build normalized MC4WP data for a Wishlist Member user sync.
 	 *
-	 * @param object              $user             User-like object with standard WP user properties.
-	 * @param array<int, string>  $level_ids        Current level IDs.
+	 * @param object               $user             User-like object with standard WP user properties.
+	 * @param array<int, string>   $level_ids        Current level IDs.
 	 * @param array<string,string> $level_names     Resolved level names keyed by level ID.
-	 * @param string              $event            Lifecycle event key.
-	 * @param array<int, string>  $inactive_levels  Levels that just lost access.
+	 * @param string               $event            Lifecycle event key.
+	 * @param array<int, string>   $inactive_levels  Levels that just lost access.
 	 * @return array<string, mixed>
 	 */
 	public static function build( object $user, array $level_ids, array $level_names, string $event, array $inactive_levels = array() ): array {

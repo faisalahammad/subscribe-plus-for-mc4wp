@@ -9,11 +9,14 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\FluentForms;
 
+/**
+ * Builds normalized subscriber payloads from Fluent Forms submissions.
+ */
 final class SubscriptionDataBuilder {
 	/**
 	 * Build normalized MC4WP data from a Fluent Forms submission.
 	 *
-	 * @param object              $form      Fluent Forms form object.
+	 * @param object               $form      Fluent Forms form object.
 	 * @param array<string, mixed> $form_data Submitted form data.
 	 * @return array<string, string>
 	 */
@@ -33,7 +36,7 @@ final class SubscriptionDataBuilder {
 	/**
 	 * Resolve the primary email field from the form schema.
 	 *
-	 * @param object              $form      Fluent Forms form object.
+	 * @param object               $form      Fluent Forms form object.
 	 * @param array<string, mixed> $form_data Submitted form data.
 	 * @return string
 	 */
@@ -61,7 +64,7 @@ final class SubscriptionDataBuilder {
 	/**
 	 * Resolve subscriber name information from grouped or flat fields.
 	 *
-	 * @param object              $form      Fluent Forms form object.
+	 * @param object               $form      Fluent Forms form object.
 	 * @param array<string, mixed> $form_data Submitted form data.
 	 * @return string
 	 */
@@ -84,7 +87,7 @@ final class SubscriptionDataBuilder {
 	/**
 	 * Resolve first and last name parts.
 	 *
-	 * @param object              $form      Fluent Forms form object.
+	 * @param object               $form      Fluent Forms form object.
 	 * @param array<string, mixed> $form_data Submitted form data.
 	 * @return array<string, string>
 	 */

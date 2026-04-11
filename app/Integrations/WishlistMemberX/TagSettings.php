@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+/**
+ * Defines and sanitizes WishList Member tag configuration.
+ */
 final class TagSettings {
 	/**
 	 * Disable all tags.
@@ -44,8 +47,8 @@ final class TagSettings {
 	 * @return array<string, string>
 	 */
 	public static function sanitize_options( array $options ): array {
-		$defaults            = self::defaults();
-		$defaults['tag_mode'] = self::sanitize_mode( (string) ( $options['tag_mode'] ?? '' ) );
+		$defaults                = self::defaults();
+		$defaults['tag_mode']    = self::sanitize_mode( (string) ( $options['tag_mode'] ?? '' ) );
 		$defaults['custom_tags'] = implode( ', ', self::parse_custom_tags( $options['custom_tags'] ?? '' ) );
 
 		return $defaults;

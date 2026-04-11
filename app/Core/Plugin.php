@@ -13,6 +13,9 @@ use SPMC4WP\Admin\SettingsPage;
 use SPMC4WP\Integrations\WishlistMemberX\IntegrationAdminSettings;
 use SPMC4WP\Runtime\IntegrationLoader;
 
+/**
+ * Boots the plugin runtime and admin integrations.
+ */
 final class Plugin {
 	/**
 	 * Plugin instance.
@@ -49,7 +52,7 @@ final class Plugin {
 	private function register(): void {
 		add_action( 'plugins_loaded', array( $this, 'load_textdomain' ) );
 		add_action( 'plugins_loaded', array( $this, 'register_admin' ) );
-		(new IntegrationLoader())->register();
+		( new IntegrationLoader() )->register();
 	}
 
 	/**
@@ -75,8 +78,7 @@ final class Plugin {
 			return;
 		}
 
-		(new SettingsPage())->register();
-		(new IntegrationAdminSettings())->register();
+		( new SettingsPage() )->register();
+		( new IntegrationAdminSettings() )->register();
 	}
-
 }

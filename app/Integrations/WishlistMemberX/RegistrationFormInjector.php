@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+/**
+ * Injects the MC4WP checkbox into WishList Member registration markup.
+ */
 final class RegistrationFormInjector {
 	/**
 	 * Inject markup into the new-user registration form before its closing tag.

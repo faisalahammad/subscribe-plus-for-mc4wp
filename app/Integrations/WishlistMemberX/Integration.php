@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+/**
+ * Handles WishList Member X registrations and lifecycle syncs.
+ */
 final class Integration extends \MC4WP_User_Integration {
 	/**
 	 * Consent user meta key.
@@ -81,7 +84,8 @@ final class Integration extends \MC4WP_User_Integration {
 	/**
 	 * Inject the MC4WP checkbox into the Wishlist Member registration form.
 	 *
-	 * @param string $content Registration page markup.
+	 * @param string $content              Registration page markup.
+	 * @param mixed  $registration_methods WishList Member registration context.
 	 * @return string
 	 */
 	public function inject_checkbox_into_form( string $content, $registration_methods = null ): string {
@@ -174,6 +178,7 @@ final class Integration extends \MC4WP_User_Integration {
 	 *
 	 * @param int   $user_id User ID.
 	 * @param array $levels  Approved levels.
+	 * @param mixed $reason  Optional approval context from WishList Member.
 	 * @return void
 	 */
 	public function sync_approved_levels( $user_id, $levels, $reason = null ): void {
@@ -187,6 +192,7 @@ final class Integration extends \MC4WP_User_Integration {
 	 *
 	 * @param int   $user_id User ID.
 	 * @param array $levels  Confirmed levels.
+	 * @param mixed $reason  Optional confirmation context from WishList Member.
 	 * @return void
 	 */
 	public function sync_confirmed_levels( $user_id, $levels, $reason = null ): void {
@@ -333,10 +339,10 @@ final class Integration extends \MC4WP_User_Integration {
 	/**
 	 * Run a Mailchimp subscribe/update operation with per-user sync context.
 	 *
-	 * @param \WP_User                             $user     WordPress user.
-	 * @param string                               $event    Lifecycle event key.
-	 * @param array<int, string>                   $inactive Inactive levels.
-	 * @param callable(\WP_User):bool              $callback Operation callback.
+	 * @param \WP_User                $user     WordPress user.
+	 * @param string                  $event    Lifecycle event key.
+	 * @param array<int, string>      $inactive Inactive levels.
+	 * @param callable(\WP_User):bool $callback Operation callback.
 	 * @return bool
 	 */
 	private function run_with_context( \WP_User $user, string $event, array $inactive, callable $callback ): bool {

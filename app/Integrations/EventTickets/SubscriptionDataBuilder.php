@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EventTickets;
 
+/**
+ * Builds normalized subscriber payloads from Event Tickets attendees.
+ */
 final class SubscriptionDataBuilder {
 	/**
 	 * Build MC4WP merge data from an RSVP attendee payload.
