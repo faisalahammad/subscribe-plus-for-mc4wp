@@ -4,3 +4,4 @@ resources/
 /.tmp-package
 /vendor/
 /node_modules/
+/.claude/
