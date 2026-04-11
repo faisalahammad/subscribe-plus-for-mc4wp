@@ -35,12 +35,14 @@ app/
   Admin/          Settings UI (@wordpress/components)
   Services/       Business logic
   Runtime/        IntegrationLoader.php
-tests/Integration/
+tests/
+  Unit/
+  Integration/
 resources/plugins/  External plugin source (read-only)
 docs/knowledge/     Plugin knowledge files
 ```
 - Namespace: `SPMC4WP`, prefix: `spmc4wp_`
-- Autoloaded via `spl_autoload_register` from `app/`
+- Autoloaded via Composer PSR-4 (`vendor/autoload.php`)
 - Register integrations in `IntegrationLoader::register_integrations()`
 
 ---
@@ -64,7 +66,8 @@ docs/knowledge/     Plugin knowledge files
 ---
 
 ## Testing
-- `tests/Integration/{IntegrationName}Test.php` required for every integration
+- `tests/Unit/Integrations/{IntegrationName}Test.php` for unit tests
+- `tests/Integration/{IntegrationName}Test.php` for hook/end-to-end tests
 - Cover: `is_installed()`, opt-in detection, email resolution, `build()`
 - No feature ships without passing tests
 
@@ -72,20 +75,27 @@ docs/knowledge/     Plugin knowledge files
 
 ## Security check (run before every build, abort on failure)
 ```bash
-vendor/bin/phpcs --standard=WordPress app/
-vendor/bin/phpstan analyse app/ --level=5
-vendor/bin/phpunit
+composer lint
+composer test
 ```
 
 ---
 
 ## Build
+Read the build manifest in `agent.md` before running this command.
+The manifest is the single source of truth for what enters the zip.
+
 ```bash
-zip -r subscribe-plus-for-mc4wp.zip . \
-  --exclude="resources/*" "tests/*" "docs/*" "bin/*" ".tmp-package/*" \
-  "assets/src/*" "node_modules/*" "*.md" ".github/*" ".git/*" \
-  ".gitignore" ".DS_Store" "*.zip"
+zip -r subscribe-plus-for-mc4wp.zip \
+  subscribe-plus-for-mc4wp.php \
+  app/ \
+  assets/build/ \
+  languages/ \
+  vendor/ \
+  --exclude="vendor/bin/*"
 ```
+
+Place the zip in the project root for manual testing.
 
 ---
 
