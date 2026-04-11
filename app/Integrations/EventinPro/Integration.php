@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EventinPro;
 
+/**
+ * Handles Eventin Pro RSVP and order subscriptions.
+ */
 class Integration extends \MC4WP_Integration {
 	/**
 	 * RSVP attendee consent meta key.
@@ -166,7 +169,7 @@ class Integration extends \MC4WP_Integration {
 			return $response;
 		}
 
-		$route       = (string) $request->get_route();
+		$route        = (string) $request->get_route();
 		$request_data = method_exists( $request, 'get_json_params' ) ? (array) $request->get_json_params() : array();
 
 		if ( $this->is_eventin_rsvp_request( $request ) ) {
@@ -221,12 +224,12 @@ class Integration extends \MC4WP_Integration {
 	 * @return void
 	 */
 	public function capture_ajax_request(): void {
-		$raw_fields = $_POST['fields'] ?? '';
+		$raw_fields = $this->get_posted_ajax_fields();
 		if ( ! is_string( $raw_fields ) || '' === $raw_fields ) {
 			return;
 		}
 
-		$decoded = json_decode( html_entity_decode( stripslashes( $raw_fields ) ), true );
+		$decoded = json_decode( html_entity_decode( $raw_fields ), true );
 		if ( ! is_array( $decoded ) ) {
 			return;
 		}
@@ -249,7 +252,7 @@ class Integration extends \MC4WP_Integration {
 			return;
 		}
 
-		$pending = $this->pending_subscriptions;
+		$pending                     = $this->pending_subscriptions;
 		$this->pending_subscriptions = array();
 
 		foreach ( $pending as $submission ) {
@@ -585,9 +588,7 @@ class Integration extends \MC4WP_Integration {
 			return;
 		}
 
-		$field_name = function_exists( 'wp_json_encode' )
-			? wp_json_encode( $this->get_checkbox_field_name() )
-			: json_encode( $this->get_checkbox_field_name() );
+		$field_name = $this->encode_json_string( $this->get_checkbox_field_name() );
 
 		if ( false === $field_name ) {
 			return;
@@ -689,9 +690,7 @@ JS;
 			return;
 		}
 
-		$field_name = function_exists( 'wp_json_encode' )
-			? wp_json_encode( $this->get_checkbox_field_name() )
-			: json_encode( $this->get_checkbox_field_name() );
+		$field_name = $this->encode_json_string( $this->get_checkbox_field_name() );
 
 		if ( false === $field_name ) {
 			return;
@@ -917,6 +916,55 @@ JS;
 			return spl_object_id( $request );
 		}
 
-		return crc32( serialize( $request ) );
+		return (int) sprintf( '%u', crc32( spl_object_hash( $request ) ) );
+	}
+
+	/**
+	 * Read the legacy Eventin AJAX fields payload from the current request.
+	 *
+	 * @return string|null
+	 */
+	private function get_posted_ajax_fields(): ?string {
+		$value = filter_input( INPUT_POST, 'fields', FILTER_UNSAFE_RAW );
+		if ( is_string( $value ) && '' !== $value ) {
+			return $this->unslash_string( $value );
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Eventin validates the request before invoking the AJAX action we observe.
+		if ( isset( $_POST['fields'] ) && is_string( $_POST['fields'] ) ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- Eventin validates the request before invoking the AJAX action we observe.
+			return $this->unslash_string( $_POST['fields'] );
+		}
+
+		return null;
+	}
+
+	/**
+	 * Remove request slashes while remaining test-friendly outside WordPress.
+	 *
+	 * @param string $value Raw request value.
+	 * @return string
+	 */
+	private function unslash_string( string $value ): string {
+		if ( function_exists( 'wp_unslash' ) ) {
+			return (string) wp_unslash( $value );
+		}
+
+		return stripslashes( $value );
+	}
+
+	/**
+	 * Encode a PHP string for safe inline JavaScript usage.
+	 *
+	 * @param string $value Raw string value.
+	 * @return string|false
+	 */
+	private function encode_json_string( string $value ) {
+		if ( function_exists( 'wp_json_encode' ) ) {
+			return wp_json_encode( $value );
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- WordPress may be unavailable in isolated tests.
+		return json_encode( $value );
 	}
 }

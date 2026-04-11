@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\BitForm;
 
+/**
+ * Handles Bit Form checkbox rendering and subscriptions.
+ */
 class Integration extends \MC4WP_Integration {
 	/**
 	 * Constructor.
@@ -44,8 +47,8 @@ class Integration extends \MC4WP_Integration {
 	 * $field->helperTxt immediately after the field input, which places our
 	 * MC4WP checkbox visually below the submit button and inside the <form> tag.
 	 *
-	 * @param object         $fields  Bit Form fields object (stdClass map of field objects).
-	 * @param int|string     $form_id Bit Form form ID.
+	 * @param object     $fields  Bit Form fields object (stdClass map of field objects).
+	 * @param int|string $form_id Bit Form form ID.
 	 * @return object                 Modified fields object.
 	 */
 	public function inject_checkbox_into_fields( object $fields, $form_id ): object {
@@ -61,8 +64,13 @@ class Integration extends \MC4WP_Integration {
 
 		foreach ( $fields as $field_key => $field ) {
 			if (
-				isset( $field->typ, $field->btnTyp )
+				isset(
+					$field->typ,
+					// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Bit Form uses btnTyp in its field objects.
+					$field->btnTyp
+				)
 				&& 'button' === $field->typ
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Bit Form uses btnTyp in its field objects.
 				&& 'submit' === $field->btnTyp
 			) {
 				// The helperTxt block is rendered natively by Bit Form inside the input wrapper,
@@ -72,7 +80,9 @@ class Integration extends \MC4WP_Integration {
 				// Bit Form renders the helper text AFTER the button field wrapper in the DOM.
 				// A separate stylesheet (bitform-frontend.css) applies flexbox ordering to
 				// visually reposition the checkbox ABOVE the submit button.
-				$existing_helper_txt             = isset( $field->helperTxt ) ? $field->helperTxt : '';
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Bit Form uses helperTxt in its field objects.
+					$existing_helper_txt = isset( $field->helperTxt ) ? $field->helperTxt : '';
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Bit Form uses helperTxt in its field objects.
 				$fields->{$field_key}->helperTxt = $existing_helper_txt . $checkbox_html;
 				break;
 			}
@@ -152,7 +162,7 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		$checkbox_name = $this->get_checkbox_field_name();
-		$value         = $_POST[ $checkbox_name ] ?? $_GET[ $checkbox_name ] ?? null;
+		$value         = $this->get_request_value( $checkbox_name );
 
 		return $this->is_checked_value( $value );
 	}
@@ -164,6 +174,68 @@ class Integration extends \MC4WP_Integration {
 	 */
 	private function get_checkbox_field_name(): string {
 		return '_mc4wp_subscribe_' . $this->slug;
+	}
+
+	/**
+	 * Read a checkbox value from the current request.
+	 *
+	 * Bit Form strips unknown fields before invoking the save-success hook, so the
+	 * raw checkbox value is only available from the already-accepted request data.
+	 *
+	 * @param string $checkbox_name Checkbox field name.
+	 * @return mixed
+	 */
+	private function get_request_value( string $checkbox_name ) {
+		$post_value = $this->read_input_var( INPUT_POST, $checkbox_name );
+		if ( null !== $post_value ) {
+			return $post_value;
+		}
+
+		return $this->read_input_var( INPUT_GET, $checkbox_name );
+	}
+
+	/**
+	 * Read and unslash a request value from the selected input source.
+	 *
+	 * @param int    $input_type    PHP input source constant.
+	 * @param string $checkbox_name Checkbox field name.
+	 * @return mixed
+	 */
+	private function read_input_var( int $input_type, string $checkbox_name ) {
+		$value = filter_input( $input_type, $checkbox_name, FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
+		if ( null === $value ) {
+			$value = filter_input( $input_type, $checkbox_name, FILTER_UNSAFE_RAW );
+		}
+
+		if ( null !== $value ) {
+			return $this->unslash_request_value( $value );
+		}
+
+		if ( INPUT_POST === $input_type ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- Bit Form already validated and saved the submission before this observer hook runs.
+			return isset( $_POST[ $checkbox_name ] ) ? $this->unslash_request_value( $_POST[ $checkbox_name ] ) : null;
+		}
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Recommended -- Read-only fallback used outside the WordPress runtime and in CLI tests.
+		return isset( $_GET[ $checkbox_name ] ) ? $this->unslash_request_value( $_GET[ $checkbox_name ] ) : null;
+	}
+
+	/**
+	 * Remove request slashes while remaining test-friendly outside WordPress.
+	 *
+	 * @param mixed $value Raw request value.
+	 * @return mixed
+	 */
+	private function unslash_request_value( $value ) {
+		if ( function_exists( 'wp_unslash' ) ) {
+			return wp_unslash( $value );
+		}
+
+		if ( is_array( $value ) ) {
+			return array_map( array( $this, 'unslash_request_value' ), $value );
+		}
+
+		return is_string( $value ) ? stripslashes( $value ) : $value;
 	}
 
 	/**

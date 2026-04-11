@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+/**
+ * Renders the WishList Member tag settings fields.
+ */
 final class TagSettingsRenderer {
 	/**
 	 * Render the tag settings section for the integration page.

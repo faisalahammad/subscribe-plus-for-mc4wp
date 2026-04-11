@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\FluentForms;
 
+/**
+ * Registers Fluent Forms rendering and submission hooks.
+ */
 final class Hooks {
 	/**
 	 * Integration instance.

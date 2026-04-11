@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EventTickets;
 
+/**
+ * Handles Event Tickets RSVP and checkout subscriptions.
+ */
 class Integration extends \MC4WP_Integration {
 	/**
 	 * RSVP attendee consent meta key.
@@ -204,7 +207,7 @@ class Integration extends \MC4WP_Integration {
 			return;
 		}
 
-		$order_ids = array_values( array_unique( $this->pending_tickets_commerce_order_ids ) );
+		$order_ids                                = array_values( array_unique( $this->pending_tickets_commerce_order_ids ) );
 		$this->pending_tickets_commerce_order_ids = array();
 
 		foreach ( $order_ids as $order_id ) {
@@ -389,9 +392,7 @@ class Integration extends \MC4WP_Integration {
 			return;
 		}
 
-		$field_name = function_exists( 'wp_json_encode' )
-			? wp_json_encode( $this->get_checkbox_field_name() )
-			: json_encode( $this->get_checkbox_field_name() );
+		$field_name = $this->encode_json_string( $this->get_checkbox_field_name() );
 
 		if ( false === $field_name ) {
 			return;
@@ -476,5 +477,20 @@ JS;
 	 */
 	private function get_checkbox_field_name(): string {
 		return ! empty( $this->checkbox_name ) ? $this->checkbox_name : '_mc4wp_subscribe_' . $this->slug;
+	}
+
+	/**
+	 * Encode a PHP string for safe inline JavaScript usage.
+	 *
+	 * @param string $value Raw string value.
+	 * @return string|false
+	 */
+	private function encode_json_string( string $value ) {
+		if ( function_exists( 'wp_json_encode' ) ) {
+			return wp_json_encode( $value );
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- WordPress may be unavailable in isolated tests.
+		return json_encode( $value );
 	}
 }

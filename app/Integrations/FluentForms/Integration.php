@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\FluentForms;
 
+/**
+ * Handles Fluent Forms checkbox rendering and subscriptions.
+ */
 class Integration extends \MC4WP_Integration {
 	/**
 	 * Constructor.
@@ -115,9 +118,30 @@ class Integration extends \MC4WP_Integration {
 	}
 
 	/**
+	 * Read the serialized AJAX payload from the current request.
+	 *
+	 * @return string|null
+	 */
+	private function get_posted_request_data(): ?string {
+		$value = filter_input( INPUT_POST, 'data', FILTER_UNSAFE_RAW );
+		if ( is_string( $value ) && '' !== $value ) {
+			return $this->unslash_string( $value );
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Fluent Forms has already validated the request before invoking the submission_inserted action.
+		if ( isset( $_POST['data'] ) && is_string( $_POST['data'] ) ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- Fluent Forms has already validated the request before invoking the submission_inserted action.
+			return $this->unslash_string( $_POST['data'] );
+		}
+
+		return null;
+	}
+
+	/**
 	 * Determine whether a Fluent Forms submission opted in.
 	 *
 	 * @param array<string, mixed> $form_data Submitted form data.
+	 * @param object               $form      Fluent Forms form object.
 	 * @return bool
 	 */
 	private function submission_opted_in( array $form_data, object $form ): bool {
@@ -133,8 +157,9 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		// Fluent Forms AJAX submissions structure all inputs under `$_POST['data']` as a URL-encoded string.
-		if ( isset( $_POST['data'] ) && is_string( $_POST['data'] ) ) {
-			parse_str( wp_unslash( $_POST['data'] ), $parsed_data );
+		$raw_request_data = $this->get_posted_request_data();
+		if ( is_string( $raw_request_data ) && '' !== $raw_request_data ) {
+			parse_str( $raw_request_data, $parsed_data );
 			if ( isset( $parsed_data[ $checkbox_name ] ) && $this->is_checked_value( $parsed_data[ $checkbox_name ] ) ) {
 				return true;
 			}
@@ -188,5 +213,19 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		return (bool) $helper_class::isConversionForm( $form_id );
+	}
+
+	/**
+	 * Remove request slashes while remaining test-friendly outside WordPress.
+	 *
+	 * @param string $value Raw request value.
+	 * @return string
+	 */
+	private function unslash_string( string $value ): string {
+		if ( function_exists( 'wp_unslash' ) ) {
+			return (string) wp_unslash( $value );
+		}
+
+		return stripslashes( $value );
 	}
 }

@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EverestForms;
 
+/**
+ * Handles Everest Forms checkbox rendering and subscriptions.
+ */
 class Integration extends \MC4WP_Integration {
 	/**
 	 * Constructor.
@@ -99,7 +102,7 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		$checkbox_name = $this->get_checkbox_field_name();
-		$value         = $_POST[ $checkbox_name ] ?? $_GET[ $checkbox_name ] ?? null;
+		$value         = $this->get_request_value( $checkbox_name );
 
 		return $this->is_checked_value( $value );
 	}
@@ -111,6 +114,68 @@ class Integration extends \MC4WP_Integration {
 	 */
 	private function get_checkbox_field_name(): string {
 		return '_mc4wp_subscribe_' . $this->slug;
+	}
+
+	/**
+	 * Read a checkbox value from the current request.
+	 *
+	 * Everest Forms omits unknown fields from the normalized completion payload, so
+	 * the opt-in must be read from the already-submitted request data.
+	 *
+	 * @param string $checkbox_name Checkbox field name.
+	 * @return mixed
+	 */
+	private function get_request_value( string $checkbox_name ) {
+		$post_value = $this->read_input_var( INPUT_POST, $checkbox_name );
+		if ( null !== $post_value ) {
+			return $post_value;
+		}
+
+		return $this->read_input_var( INPUT_GET, $checkbox_name );
+	}
+
+	/**
+	 * Read and unslash a request value from the selected input source.
+	 *
+	 * @param int    $input_type    PHP input source constant.
+	 * @param string $checkbox_name Checkbox field name.
+	 * @return mixed
+	 */
+	private function read_input_var( int $input_type, string $checkbox_name ) {
+		$value = filter_input( $input_type, $checkbox_name, FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
+		if ( null === $value ) {
+			$value = filter_input( $input_type, $checkbox_name, FILTER_UNSAFE_RAW );
+		}
+
+		if ( null !== $value ) {
+			return $this->unslash_request_value( $value );
+		}
+
+		if ( INPUT_POST === $input_type ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- Everest Forms already validated the request before this completion hook fires.
+			return isset( $_POST[ $checkbox_name ] ) ? $this->unslash_request_value( $_POST[ $checkbox_name ] ) : null;
+		}
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Recommended -- Read-only fallback used outside the WordPress runtime and in CLI tests.
+		return isset( $_GET[ $checkbox_name ] ) ? $this->unslash_request_value( $_GET[ $checkbox_name ] ) : null;
+	}
+
+	/**
+	 * Remove request slashes while remaining test-friendly outside WordPress.
+	 *
+	 * @param mixed $value Raw request value.
+	 * @return mixed
+	 */
+	private function unslash_request_value( $value ) {
+		if ( function_exists( 'wp_unslash' ) ) {
+			return wp_unslash( $value );
+		}
+
+		if ( is_array( $value ) ) {
+			return array_map( array( $this, 'unslash_request_value' ), $value );
+		}
+
+		return is_string( $value ) ? stripslashes( $value ) : $value;
 	}
 
 	/**

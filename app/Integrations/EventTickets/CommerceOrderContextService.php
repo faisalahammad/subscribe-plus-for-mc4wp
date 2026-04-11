@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EventTickets;
 
+/**
+ * Resolves Tickets Commerce order attendee context.
+ */
 class CommerceOrderContextService {
 	/**
 	 * Fetch normalized Tickets Commerce attendee context for an order.

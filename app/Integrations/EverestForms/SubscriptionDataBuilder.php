@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EverestForms;
 
+/**
+ * Builds normalized subscriber payloads from Everest Forms submissions.
+ */
 final class SubscriptionDataBuilder {
 	/**
 	 * Build normalized MC4WP subscriber data from Everest fields.

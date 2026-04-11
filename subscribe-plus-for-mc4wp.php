@@ -29,14 +29,14 @@ if ( file_exists( $spmc4wp_autoloader ) ) {
 	require_once $spmc4wp_autoloader;
 } else {
 	spl_autoload_register(
-		static function ( string $class ): void {
+		static function ( string $fqcn ): void {
 			$prefix = 'SPMC4WP\\';
 
-			if ( 0 !== strpos( $class, $prefix ) ) {
+			if ( 0 !== strpos( $fqcn, $prefix ) ) {
 				return;
 			}
 
-			$relative_class = substr( $class, strlen( $prefix ) );
+			$relative_class = substr( $fqcn, strlen( $prefix ) );
 			$relative_path  = str_replace( '\\', DIRECTORY_SEPARATOR, $relative_class );
 			$file           = SPMC4WP_PATH . 'app/' . $relative_path . '.php';
 

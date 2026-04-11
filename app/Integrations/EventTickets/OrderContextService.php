@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EventTickets;
 
+/**
+ * Resolves RSVP order attendee context for Event Tickets.
+ */
 class OrderContextService {
 	/**
 	 * Fetch normalized RSVP attendee context for an order.
