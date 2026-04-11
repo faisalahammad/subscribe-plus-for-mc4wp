@@ -48,5 +48,10 @@ final class IntegrationLoader {
 			'bit-form',
 			'\SPMC4WP\Integrations\BitForm\Integration'
 		);
+
+		mc4wp_register_integration(
+			'everest-forms',
+			'\SPMC4WP\Integrations\EverestForms\Integration'
+		);
 	}
 }

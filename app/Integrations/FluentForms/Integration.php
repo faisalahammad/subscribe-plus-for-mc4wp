@@ -39,7 +39,7 @@ class Integration extends \MC4WP_Integration {
 	 * @param object               $form   Fluent Forms form object.
 	 * @return void
 	 */
-	public function render_standard_checkbox( array $button = array(), object $form = null ): void {
+	public function render_standard_checkbox( array $button = array(), ?object $form = null ): void {
 		unset( $button, $form );
 
 		$this->output_checkbox();
