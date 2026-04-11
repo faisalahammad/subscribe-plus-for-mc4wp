@@ -1,7 +1,6 @@
 resources/
 .DS_Store
 *.zip
-/.tmp-package
 /vendor/
 /node_modules/
 /.claude/

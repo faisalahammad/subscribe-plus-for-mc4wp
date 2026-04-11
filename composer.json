@@ -39,6 +39,7 @@
     "check": [
       "@lint",
       "@test"
-    ]
+    ],
+    "build": "bash bin/build-plugin.sh"
   }
 }

@@ -52,7 +52,6 @@ Build manifest (single source of truth):
     tests/
     docs/
     bin/
-    .tmp-package/
     assets/src/
     node_modules/
     vendor/bin/
