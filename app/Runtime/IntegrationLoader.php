@@ -66,5 +66,10 @@ final class IntegrationLoader {
 			'forminator',
 			'\SPMC4WP\Integrations\Forminator\Integration'
 		);
+
+		mc4wp_register_integration(
+			'happyforms',
+			'\SPMC4WP\Integrations\HappyForms\Integration'
+		);
 	}
 }
