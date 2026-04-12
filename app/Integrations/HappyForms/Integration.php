@@ -157,14 +157,22 @@ class Integration extends \MC4WP_Integration {
 	 * @return string
 	 */
 	private function get_checkbox_markup(): string {
-		$checked = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
-		$label   = wp_kses_post( (string) $this->options['label'] );
+		$checked       = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
+		$label         = wp_kses_post( (string) $this->options['label'] );
+		$icon          = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"><path fill="currentColor" d="M20.285 2l-11.285 11.567-5.286-5.011-3.714 3.716 9 8.728 15-15.285z"></path></svg>';
+		$part_id       = 'checkbox_spmc4wp';
+		$part_dom_id   = 'happyforms-' . $part_id . '-part';
+		$option_dom_id = $part_id . '_0';
 
 		return sprintf(
-			'<div class="happyforms-form__part happyforms-part happyforms-part--submit spmc4wp-happyforms-checkbox"><div class="happyforms-part-wrap"><div class="happyforms-part__el"><input type="hidden" name="%1$s" value="0" /><label class="option-label"><input type="checkbox" class="happyforms-visuallyhidden happyforms-checkbox" name="%1$s" value="1"%2$s /><span class="checkmark" aria-hidden="true"></span><span class="label-wrap"><span class="label">%3$s</span></span></label></div></div></div>',
+			'<div class="happyforms-part--choice display-type--block happyforms-form__part happyforms-part happyforms-part--checkbox happyforms-part--width-full happyforms-part--label-hidden happyforms-part--submit spmc4wp-happyforms-checkbox" id="%1$s" data-happyforms-type="checkbox" data-happyforms-id="%2$s"><div class="happyforms-part-wrap"><div class="happyforms-part__label-container"></div><div class="happyforms-part__el"><div class="happyforms-part__option happyforms-part-option" id="%3$s"><label class="option-label"><input type="checkbox" class="happyforms-visuallyhidden happyforms-checkbox" name="%4$s[]" value="1" data-serialize="" autocomplete="off" spellcheck="false"%5$s><span class="checkmark">%7$s</span><span class="label-wrap"><span class="label">%6$s</span></span></label></div></div></div></div>',
+			esc_attr( $part_dom_id ),
+			esc_attr( $part_id ),
+			esc_attr( $option_dom_id ),
 			esc_attr( $this->checkbox_name ),
 			$checked,
-			$label
+			$label,
+			$icon
 		);
 	}
 }

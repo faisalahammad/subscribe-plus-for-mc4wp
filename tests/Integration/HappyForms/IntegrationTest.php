@@ -41,6 +41,7 @@ abstract class MC4WP_Integration {
 }
 
 $GLOBALS['spmc4wp_registered_actions'] = array();
+$GLOBALS['spmc4wp_enqueued_styles']   = array();
 
 if ( ! function_exists( 'add_action' ) ) {
 	function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ): void {
@@ -51,6 +52,35 @@ if ( ! function_exists( 'add_action' ) ) {
 			'accepted_args' => $accepted_args,
 		);
 	}
+}
+
+if ( ! function_exists( 'wp_style_is' ) ) {
+	function wp_style_is( string $handle, string $status ): bool {
+		if ( 'enqueued' !== $status ) {
+			return false;
+		}
+
+		return in_array( $handle, $GLOBALS['spmc4wp_enqueued_styles'], true );
+	}
+}
+
+if ( ! function_exists( 'wp_enqueue_style' ) ) {
+	function wp_enqueue_style( string $handle, string $src = '', array $deps = array(), $ver = false ): void {
+		$GLOBALS['spmc4wp_enqueued_styles'][] = $handle;
+		$GLOBALS['spmc4wp_enqueued_style_args'][ $handle ] = array(
+			'src'  => $src,
+			'deps' => $deps,
+			'ver'  => $ver,
+		);
+	}
+}
+
+if ( ! defined( 'SPMC4WP_URL' ) ) {
+	define( 'SPMC4WP_URL', 'https://example.com/wp-content/plugins/subscribe-plus-for-mc4wp/' );
+}
+
+if ( ! defined( 'SPMC4WP_VERSION' ) ) {
+	define( 'SPMC4WP_VERSION', '0.1.0' );
 }
 
 if ( ! function_exists( 'is_email' ) ) {
@@ -110,16 +140,35 @@ final class HappyFormsIntegrationTest extends LegacyTestCase {
 		$integration = new TestableHappyFormsIntegration( 'happyforms', array() );
 		$integration->boot_hooks_for_test();
 
+		$submit_before_hooks = array_values(
+			array_filter(
+				$GLOBALS['spmc4wp_registered_actions'],
+				static function ( array $hook ): bool {
+					return 'happyforms_form_submit_before' === $hook['hook'];
+				}
+			)
+		);
+
 		$this->assertRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'happyforms_form_submit_before', 'Missing render hook.' );
 		$this->assertRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'happyforms_submission_success', 'Missing submit hook.' );
-		$this->assertSame( 20, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'happyforms_form_submit_before' )['priority'] );
-		$this->assertSame( 1, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'happyforms_form_submit_before' )['accepted_args'] );
+		$this->assertCount( 2, $submit_before_hooks );
+		$this->assertSame( 5, $submit_before_hooks[0]['priority'] );
+		$this->assertSame( 20, $submit_before_hooks[1]['priority'] );
+		$this->assertSame( 1, $submit_before_hooks[0]['accepted_args'] );
+		$this->assertSame( 1, $submit_before_hooks[1]['accepted_args'] );
 		$this->assertSame( 20, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'happyforms_submission_success' )['priority'] );
 		$this->assertSame( 3, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'happyforms_submission_success' )['accepted_args'] );
 
 		$this->assertFalse( $integration->is_installed() );
 		define( 'HAPPYFORMS_VERSION', '1.26.13' );
 		$this->assertTrue( $integration->is_installed() );
+
+		( new \SPMC4WP\Integrations\HappyForms\Hooks( $integration ) )->enqueue_frontend_styles( array( 'ID' => 44 ) );
+		$this->assertContains( 'spmc4wp-happyforms-frontend', $GLOBALS['spmc4wp_enqueued_styles'] );
+		$this->assertSame(
+			'https://example.com/wp-content/plugins/subscribe-plus-for-mc4wp/assets/build/happyforms-frontend.css',
+			$GLOBALS['spmc4wp_enqueued_style_args']['spmc4wp-happyforms-frontend']['src']
+		);
 
 		ob_start();
 		$integration->render_checkbox(
@@ -131,9 +180,21 @@ final class HappyFormsIntegrationTest extends LegacyTestCase {
 
 		$this->assertStringContainsString( '_mc4wp_subscribe_happyforms', $markup );
 		$this->assertStringContainsString( 'happyforms-part--submit', $markup );
+		$this->assertStringContainsString( 'happyforms-part--choice', $markup );
+		$this->assertStringContainsString( 'happyforms-part--checkbox', $markup );
+		$this->assertStringContainsString( 'display-type--block', $markup );
+		$this->assertStringContainsString( 'happyforms-part--width-full', $markup );
+		$this->assertStringContainsString( 'happyforms-part--label-hidden', $markup );
+		$this->assertStringContainsString( 'id="happyforms-checkbox_spmc4wp-part"', $markup );
+		$this->assertStringContainsString( 'data-happyforms-type="checkbox"', $markup );
+		$this->assertStringContainsString( 'data-happyforms-id="checkbox_spmc4wp"', $markup );
+		$this->assertStringContainsString( '<div class="happyforms-part__label-container"></div>', $markup );
+		$this->assertStringContainsString( 'name="_mc4wp_subscribe_happyforms[]"', $markup );
+		$this->assertStringContainsString( 'data-serialize=""', $markup );
+		$this->assertStringContainsString( '<span class="checkmark"><svg', $markup );
 
 		$_POST = array(
-			'_mc4wp_subscribe_happyforms' => '1',
+			'_mc4wp_subscribe_happyforms' => array( '1' ),
 		);
 
 		$integration->handle_submission(
@@ -171,7 +232,7 @@ final class HappyFormsIntegrationTest extends LegacyTestCase {
 		$this->assertSame( 44, $integration->subscriptions[0]['related_object_id'] );
 
 		$_POST = array(
-			'_mc4wp_subscribe_happyforms' => '0',
+			'_mc4wp_subscribe_happyforms' => array(),
 		);
 
 		$integration->handle_submission(
@@ -194,7 +255,7 @@ final class HappyFormsIntegrationTest extends LegacyTestCase {
 		$this->assertCount( 1, $integration->subscriptions );
 
 		$_POST = array(
-			'_mc4wp_subscribe_happyforms' => '1',
+			'_mc4wp_subscribe_happyforms' => array( '1' ),
 		);
 
 		$integration->handle_submission(
