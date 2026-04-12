@@ -10,7 +10,6 @@ Integrations:
 - divi
 - elementor
 - event-tickets
-- eventin-pro
 - everest-forms
 - fluentform
 - formidable
