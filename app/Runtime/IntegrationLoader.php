@@ -61,5 +61,10 @@ final class IntegrationLoader {
 			'formidable',
 			'\SPMC4WP\Integrations\Formidable\Integration'
 		);
+
+		mc4wp_register_integration(
+			'forminator',
+			'\SPMC4WP\Integrations\Forminator\Integration'
+		);
 	}
 }
