@@ -43,7 +43,7 @@ final class IntegrationLoaderTest extends LegacyTestCase {
 
 		$loader->register_integrations();
 
-		$this->assertCount( 8, $GLOBALS['spmc4wp_registered_integrations'] );
+		$this->assertCount( 9, $GLOBALS['spmc4wp_registered_integrations'] );
 		$this->assertSame( 'wishlist-member-x', $GLOBALS['spmc4wp_registered_integrations'][0]['slug'] );
 		$this->assertSame( 'event-tickets', $GLOBALS['spmc4wp_registered_integrations'][1]['slug'] );
 		$this->assertSame( 'fluent-forms', $GLOBALS['spmc4wp_registered_integrations'][2]['slug'] );
@@ -52,5 +52,6 @@ final class IntegrationLoaderTest extends LegacyTestCase {
 		$this->assertSame( 'formidable', $GLOBALS['spmc4wp_registered_integrations'][5]['slug'] );
 		$this->assertSame( 'forminator', $GLOBALS['spmc4wp_registered_integrations'][6]['slug'] );
 		$this->assertSame( 'happyforms', $GLOBALS['spmc4wp_registered_integrations'][7]['slug'] );
+		$this->assertSame( 'jetformbuilder', $GLOBALS['spmc4wp_registered_integrations'][8]['slug'] );
 	}
 }
