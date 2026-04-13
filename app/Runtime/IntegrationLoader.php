@@ -71,5 +71,10 @@ final class IntegrationLoader {
 			'happyforms',
 			'\SPMC4WP\Integrations\HappyForms\Integration'
 		);
+
+		mc4wp_register_integration(
+			'jetformbuilder',
+			'\SPMC4WP\Integrations\JetFormBuilder\Integration'
+		);
 	}
 }
