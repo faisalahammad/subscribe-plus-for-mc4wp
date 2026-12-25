@@ -54,6 +54,9 @@ final class IntegrationLoaderTest extends LegacyTestCase {
 		$this->assertSame( 'happyforms', $GLOBALS['spmc4wp_registered_integrations'][7]['slug'] );
 		$this->assertSame( 'jetformbuilder', $GLOBALS['spmc4wp_registered_integrations'][8]['slug'] );
 		$this->assertSame( 'ws-form', $GLOBALS['spmc4wp_registered_integrations'][9]['slug'] );
-		$this->assertTrue( $GLOBALS['spmc4wp_registered_integrations'][9]['always_enabled'] );
+
+		// Integrations with a field in the form builder are always on; the others are switched on by the site owner.
+		$always_enabled = array_column( array_filter( $GLOBALS['spmc4wp_registered_integrations'], static fn( $integration ) => $integration['always_enabled'] ), 'slug' );
+		$this->assertSame( array( 'fluent-forms', 'everest-forms', 'formidable', 'happyforms', 'jetformbuilder', 'ws-form' ), $always_enabled );
 	}
 }

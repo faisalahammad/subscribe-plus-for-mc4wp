@@ -137,7 +137,7 @@ final class SubscriptionDataBuilder {
 	 * @param object $form Fluent Forms form object.
 	 * @return array<int, array<string, mixed>>
 	 */
-	private static function get_fields( object $form ): array {
+	public static function get_fields( object $form ): array {
 		if ( isset( $form->fields['fields'] ) && is_array( $form->fields['fields'] ) ) {
 			return self::flatten_fields( $form->fields['fields'] );
 		}

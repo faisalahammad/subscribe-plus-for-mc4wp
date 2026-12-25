@@ -44,7 +44,8 @@ final class IntegrationLoader {
 
 		mc4wp_register_integration(
 			'fluent-forms',
-			'\SPMC4WP\Integrations\FluentForms\Integration'
+			'\SPMC4WP\Integrations\FluentForms\Integration',
+			true // Always on: the field in the form is the opt-in switch.
 		);
 
 		mc4wp_register_integration(
@@ -54,12 +55,14 @@ final class IntegrationLoader {
 
 		mc4wp_register_integration(
 			'everest-forms',
-			'\SPMC4WP\Integrations\EverestForms\Integration'
+			'\SPMC4WP\Integrations\EverestForms\Integration',
+			true // Always on: the field in the form is the opt-in switch.
 		);
 
 		mc4wp_register_integration(
 			'formidable',
-			'\SPMC4WP\Integrations\Formidable\Integration'
+			'\SPMC4WP\Integrations\Formidable\Integration',
+			true // Always on: the field in the form is the opt-in switch.
 		);
 
 		mc4wp_register_integration(
@@ -69,12 +72,14 @@ final class IntegrationLoader {
 
 		mc4wp_register_integration(
 			'happyforms',
-			'\SPMC4WP\Integrations\HappyForms\Integration'
+			'\SPMC4WP\Integrations\HappyForms\Integration',
+			true // Always on: the field in the form is the opt-in switch.
 		);
 
 		mc4wp_register_integration(
 			'jetformbuilder',
-			'\SPMC4WP\Integrations\JetFormBuilder\Integration'
+			'\SPMC4WP\Integrations\JetFormBuilder\Integration',
+			true // Always on: the field in the form is the opt-in switch.
 		);
 
 		mc4wp_register_integration(

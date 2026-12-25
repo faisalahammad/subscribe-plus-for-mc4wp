@@ -10,6 +10,15 @@ This document is based on:
 
 Context7 did not return a usable HappyForms documentation target for this plugin, so this document relies on local source as the primary authority.
 
+## Current implementation
+
+The integration adds a native Mailchimp field to the HappyForms builder. The label, list, double opt-in and pre-check are set on the field. No checkbox is added automatically. This section replaces any advice below about injecting or mapping a checkbox.
+
+- `OptinField` extends `HappyForms_Form_Part`. Part type: `mailchimp_optin`.
+- Register the part on `init` at the default priority. HappyForms loads its part library on `init` at priority 0, so it does not exist earlier.
+- `assets/build/happyforms-optin.js` adds the Backbone model and view for the Customizer.
+- HappyForms silently drops submissions from headless browsers and still shows the success message. Tests must hide `navigator.webdriver` and use a normal user agent.
+
 ## Overview
 
 HappyForms stores forms as the custom post type `happyform` and renders them from structured form meta, especially the saved `parts` array. Frontend submission handling is not a classic non-AJAX POST flow. Instead, the frontend script serializes the form into an AJAX-style request carrying:

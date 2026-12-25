@@ -1,0 +1,50 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jet-forms/spmc4wp-optin",
+	"title": "Mailchimp Field",
+	"category": "jet-form-builder-fields",
+	"icon": "email-alt",
+	"description": "Subscribe people to a Mailchimp list when they tick a checkbox.",
+	"keywords": [ "jetformbuilder", "mailchimp", "newsletter" ],
+	"textdomain": "subscribe-plus-for-mc4wp",
+	"supports": {
+		"customClassName": false,
+		"html": false
+	},
+	"attributes": {
+		"label": {
+			"type": "string",
+			"default": ""
+		},
+		"name": {
+			"type": "string",
+			"default": "field_name"
+		},
+		"desc": {
+			"type": "string",
+			"default": ""
+		},
+		"required": {
+			"type": "boolean",
+			"default": false
+		},
+		"spmc4wp_list": {
+			"type": "string",
+			"default": ""
+		},
+		"spmc4wp_double_optin": {
+			"type": "boolean",
+			"default": true
+		},
+		"spmc4wp_precheck": {
+			"type": "boolean",
+			"default": false
+		},
+		"class_name": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"style": "jet-fb-option-field-checkbox"
+}

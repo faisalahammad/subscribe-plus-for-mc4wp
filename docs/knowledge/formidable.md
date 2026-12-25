@@ -10,6 +10,14 @@ This document is based on:
 
 Only hooks, APIs, and behavior verified from source or official docs are included here.
 
+## Current implementation
+
+The integration adds a native Mailchimp field to the Formidable builder. The label, list, double opt-in and pre-check are set on the field. No checkbox is added automatically. This section replaces any advice below about injecting or mapping a checkbox.
+
+- `OptinField` extends `FrmFieldType`. Field type: `spmc4wp_optin`. Hooks: `frm_available_fields`, `frm_get_field_type_class`, `frm_get_default_value`, `frm_after_create_entry`.
+- The settings are read from `$field->field_options`. They are only saved when `extra_field_opts()` declares them.
+- The field heading is hidden with the `label` option set to `none`, because the checkbox has its own label.
+
 ## Overview
 
 Formidable Forms is a WordPress form builder that stores:
