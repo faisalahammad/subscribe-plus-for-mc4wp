@@ -76,5 +76,11 @@ final class IntegrationLoader {
 			'jetformbuilder',
 			'\SPMC4WP\Integrations\JetFormBuilder\Integration'
 		);
+
+		mc4wp_register_integration(
+			'ws-form',
+			'\SPMC4WP\Integrations\WsForm\Integration',
+			true // Action-based: always on, the form action is the opt-in switch (same as MC4WP's Ninja Forms).
+		);
 	}
 }
