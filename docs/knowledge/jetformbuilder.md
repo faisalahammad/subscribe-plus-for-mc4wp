@@ -10,6 +10,17 @@ This document is based on:
 
 Only hooks, APIs, and behavior verified from local source or current docs are included here.
 
+## Current implementation
+
+The integration adds a native Mailchimp field to the JetFormBuilder builder. The label, list, double opt-in and pre-check are set on the field. No checkbox is added automatically. This section replaces any advice below about injecting or mapping a checkbox.
+
+- `OptinField` extends `Blocks\Types\Base` and is added through `jet-form-builder/blocks/register`. Block: `jet-forms/spmc4wp-optin`.
+- It renders through the renderer of the JetFormBuilder checkbox field, with one option.
+- The submission is read on `jet-form-builder/form-handler/after-send` with `jet_fb_context()->iterate_parsers()`, by type and settings.
+- WordPress does not save attributes that equal their default, and JetFormBuilder skips saved fields without a name. The editor script therefore sets a unique name when the block is added.
+- The block must define `jfbResolveBlock()` in its editor script. JetFormBuilder calls it on every `jet-forms/*` block.
+- Not supported: the field inside a repeater.
+
 ## Overview
 
 JetFormBuilder is a block-based WordPress form builder that:
@@ -65,29 +76,6 @@ Verified from `Form_Builder::start_form()`, `Form_Builder::end_form()`, and `Bas
 7. Before closing the form, `jet-form-builder/before-end-form` filters the trailing form markup and receives the `Form_Builder` instance.
 8. `jet-form-builder/after-end-form` runs after the closing markup is assembled.
 
-### Best render hook for SPMC4WP
-
-Best fit:
-
-- `jet-form-builder/before-render-field`
-
-Why:
-
-- It exposes the block name and attributes before the block row is printed.
-- The submit button is the `action-button` block with `action_type=submit`.
-- Returning custom markup here places the MC4WP checkbox directly before the real submit button.
-
-### Fallback render hook
-
-Best fallback:
-
-- `jet-form-builder/before-end-form`
-
-Why:
-
-- It runs once per form render and includes the `Form_Builder` instance with the active form ID.
-- It provides a safe fallback when a form render does not hit a standard submit `action-button` block.
-
 ## Submission Lifecycle
 
 Verified from `Form_Handler::process_form()`, `Form_Handler::send_form()`, and `Module::init_request()`:
@@ -123,11 +111,9 @@ Verified from `Parser_Context` and `Request_Handler`:
 
 - `jet_fb_context()->resolve_request()` returns the parsed request array.
 - `jet_fb_context()->get_value( $name )` falls back to raw request data if the key is not part of JetFormBuilder’s registered field parsers.
-- Synthetic SPMC4WP inputs are not native JetFormBuilder blocks, so they should be read through the final request context by key, not by assuming JetFormBuilder registered them as form fields.
 
 Implication for SPMC4WP:
 
-- Read `_mc4wp_subscribe_jetformbuilder` from `jet_fb_context()->get_value()` when available.
 - Build the Mailchimp payload from `jet_fb_context()->resolve_request()` after a successful submission.
 
 ## Security Notes
@@ -143,7 +129,7 @@ JetFormBuilder already validates the submission before the successful after-send
 
 Implication for SPMC4WP:
 
-- Do not add a separate nonce for the synthetic checkbox.
+- Do not add a separate nonce for the Mailchimp field.
 - Rely on JetFormBuilder’s submission security lifecycle and only process subscriptions on successful submissions.
 - Still sanitize and normalize the checkbox value and outgoing payload fields before subscribing.
 
@@ -159,21 +145,3 @@ Implication for SPMC4WP:
 - A single form can run both JetFormBuilder’s native Mailchimp action and SPMC4WP.
 - Duplicate subscribe attempts are therefore possible.
 - For this implementation pass, coexistence is allowed and the risk should be documented, not blocked.
-
-## Recommended SPMC4WP Integration Shape
-
-Based on verified source and current docs, the safest JetFormBuilder integration shape is:
-
-1. Register a new `jetformbuilder` integration in `IntegrationLoader`.
-2. Use the standard SPMC4WP split:
-   - `Integration.php`
-   - `Hooks.php`
-   - `SubscriptionDataBuilder.php`
-3. Inject a synthetic checkbox named `_mc4wp_subscribe_jetformbuilder`.
-4. Render the checkbox before the real submit `action-button` via `jet-form-builder/before-render-field`.
-5. If no submit action button is encountered, append the checkbox via `jet-form-builder/before-end-form`.
-6. Subscribe only on `jet-form-builder/form-handler/after-send` when `$is_success` is true.
-7. Read the checkbox state from `jet_fb_context()->get_value()`.
-8. Build the subscriber payload from `jet_fb_context()->resolve_request()`.
-
-This matches the project’s existing pattern of non-invasive checkbox injection while staying inside JetFormBuilder’s verified render and request lifecycles.

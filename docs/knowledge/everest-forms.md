@@ -10,6 +10,14 @@ This document is based on:
 
 Only hooks, APIs, and behavior verified from source or official docs are included here.
 
+## Current implementation
+
+The integration adds a native Mailchimp field to the Everest Forms builder. The label, list, double opt-in and pre-check are set on the field. No checkbox is added automatically. This section replaces any advice below about injecting or mapping a checkbox.
+
+- `OptinField` extends `EVF_Form_Fields` and is added through `everest_forms_fields`. Field type: `spmc4wp-optin`.
+- The settings are read from `$form_data['form_fields'][ $id ]` on `everest_forms_process_complete`.
+- Everest Forms does not escape select option labels in the builder, so list names are escaped by the field.
+
 ## Overview
 
 Everest Forms is a form builder plugin that stores each form as a custom post type (`everest_form`) with JSON-encoded builder data in `post_content`. Submission processing is handled centrally by `EVF_Form_Task`, which:

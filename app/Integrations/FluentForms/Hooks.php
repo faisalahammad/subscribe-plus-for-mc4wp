@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace SPMC4WP\Integrations\FluentForms;
 
 /**
- * Registers Fluent Forms rendering and submission hooks.
+ * Registers Fluent Forms field and submission hooks.
  */
 final class Hooks {
 	/**
@@ -35,10 +35,7 @@ final class Hooks {
 	 * @return void
 	 */
 	public function register(): void {
-		add_action( 'fluentform/render_item_submit_button', array( $this->integration, 'render_standard_checkbox' ), 5, 2 );
-		// Multi-step forms render this instead of the submit button action.
-		add_action( 'fluentform/render_item_step_end', array( $this->integration, 'render_standard_checkbox' ), 5, 2 );
+		$this->integration->register_field();
 		add_action( 'fluentform/submission_inserted', array( $this->integration, 'handle_submission' ), 20, 3 );
-		add_filter( 'fluentform/rendering_form', array( $this->integration, 'inject_conversational_checkbox' ), 20, 1 );
 	}
 }

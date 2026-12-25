@@ -1,6 +1,6 @@
 <?php
 /**
- * Formidable Forms MC4WP integration.
+ * Formidable MC4WP integration.
  *
  * @package SPMC4WP\Integrations\Formidable
  */
@@ -9,10 +9,12 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\Formidable;
 
+use SPMC4WP\Integrations\FormFieldIntegration;
+
 /**
- * Connects Formidable submissions to MC4WP.
+ * Subscribes Formidable submitters who ticked the Mailchimp field.
  */
-class Integration extends \MC4WP_Integration {
+class Integration extends FormFieldIntegration {
 	/**
 	 * Constructor.
 	 *
@@ -22,8 +24,8 @@ class Integration extends \MC4WP_Integration {
 	public function __construct( $slug, array $options ) {
 		parent::__construct( $slug, $options );
 
-		$this->name        = 'Formidable Forms';
-		$this->description = 'Subscribes Formidable submitters when they opt in.';
+		$this->name        = 'Formidable';
+		$this->description = 'Add the Mailchimp field to a Formidable form to subscribe people who tick it. The label, list and double opt-in are set on the field.';
 	}
 
 	/**
@@ -36,19 +38,51 @@ class Integration extends \MC4WP_Integration {
 	}
 
 	/**
-	 * Render the MC4WP checkbox near the Formidable submit button.
+	 * Add the Mailchimp field to the Formidable field list.
 	 *
-	 * @param array<string, mixed>|object|null $args Formidable hook arguments.
-	 * @return void
+	 * @param array<string, mixed> $fields Available fields.
+	 * @return array<string, mixed>
 	 */
-	public function render_checkbox( $args = null ): void {
-		unset( $args );
+	public function register_field( $fields ) {
+		$fields['spmc4wp_optin'] = array(
+			'name' => 'Mailchimp',
+			'icon' => 'frmfont frm_email_icon',
+		);
 
-		$this->output_checkbox();
+		return $fields;
 	}
 
 	/**
-	 * Subscribe a Formidable submission when the opt-in checkbox was checked.
+	 * Tell Formidable which class handles the Mailchimp field.
+	 *
+	 * @param string $class_name Field class.
+	 * @param string $type       Field type.
+	 * @return string
+	 */
+	public function get_field_class( $class_name, $type ) {
+		return 'spmc4wp_optin' === $type ? OptinField::class : $class_name;
+	}
+
+	/**
+	 * Tick a pre-checked field, unless the visitor already submitted the form.
+	 *
+	 * @param mixed  $value Default value.
+	 * @param object $field Formidable field.
+	 * @return mixed
+	 */
+	public function get_default_value( $value, $field ) {
+		if ( 'spmc4wp_optin' !== ( $field->type ?? '' ) ) {
+			return $value;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only checks that a form was posted, so an unticked box stays unticked after a validation error.
+		$submitted = isset( $_POST['item_meta'] );
+
+		return ! $submitted && ! empty( $field->field_options['spmc4wp_precheck'] ) ? '1' : '';
+	}
+
+	/**
+	 * Subscribe for each ticked Mailchimp field in a Formidable entry.
 	 *
 	 * @param int|string           $entry_id Saved entry ID.
 	 * @param int|string           $form_id  Submitted form ID.
@@ -56,12 +90,8 @@ class Integration extends \MC4WP_Integration {
 	 * @return void
 	 */
 	public function handle_submission( $entry_id, $form_id, array $args = array() ): void {
-		if ( ! empty( $args['is_child'] ) || ! $this->submission_opted_in() ) {
-			return;
-		}
-
 		// Imported entries were not submitted by a visitor.
-		if ( defined( 'WP_IMPORTING' ) && WP_IMPORTING ) {
+		if ( ! empty( $args['is_child'] ) || ( defined( 'WP_IMPORTING' ) && WP_IMPORTING ) ) {
 			return;
 		}
 
@@ -76,16 +106,24 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		$fields = \FrmField::get_all_for_form( $form_id );
-		if ( ! is_array( $fields ) || array() === $fields ) {
+		if ( ! is_array( $fields ) ) {
 			return;
 		}
 
 		$payload = SubscriptionDataBuilder::build( $fields, $entry );
-		if ( ! is_email( $payload['EMAIL'] ) ) {
-			return;
-		}
+		foreach ( $fields as $field ) {
+			if ( 'spmc4wp_optin' !== ( $field->type ?? '' ) || '1' !== (string) ( $entry->metas[ $field->id ] ?? '' ) ) {
+				continue;
+			}
 
-		$this->perform_subscribe( $payload, $entry_id );
+			$settings = (array) ( $field->field_options ?? array() );
+			$this->subscribe_from_field(
+				$payload,
+				(string) ( $settings['spmc4wp_list'] ?? '' ),
+				'0' !== (string) ( $settings['spmc4wp_double_optin'] ?? '1' ),
+				$entry_id
+			);
+		}
 	}
 
 	/**
@@ -95,74 +133,5 @@ class Integration extends \MC4WP_Integration {
 	 */
 	public function is_installed() {
 		return class_exists( 'FrmHooksController' ) || class_exists( 'FrmEntry' );
-	}
-
-	/**
-	 * Call the parent MC4WP subscribe method.
-	 *
-	 * @param array<string, string> $data              Subscriber payload.
-	 * @param int|string            $related_object_id Related object ID.
-	 * @return bool
-	 */
-	protected function perform_subscribe( array $data, $related_object_id = 0 ): bool {
-		return parent::subscribe( $data, $related_object_id );
-	}
-
-	/**
-	 * Determine whether the current Formidable submission opted in.
-	 *
-	 * @return bool
-	 */
-	private function submission_opted_in(): bool {
-		if ( ! empty( $this->options['implicit'] ) ) {
-			return true;
-		}
-
-		$value = $this->get_request_value( $this->checkbox_name );
-
-		return $this->is_checked_value( $value );
-	}
-
-	/**
-	 * Read a raw request value after the host plugin has processed submission security.
-	 *
-	 * @param string $key Request key.
-	 * @return mixed
-	 */
-	private function get_request_value( string $key ) {
-		$value = $this->get_data()[ $key ] ?? null;
-
-		if ( function_exists( 'wp_unslash' ) ) {
-			return wp_unslash( $value );
-		}
-
-		return $value;
-	}
-
-	/**
-	 * Determine whether a checkbox-like value should count as checked.
-	 *
-	 * @param mixed $value Checkbox value.
-	 * @return bool
-	 */
-	private function is_checked_value( $value ): bool {
-		if ( is_array( $value ) ) {
-			$value = array_filter(
-				array_map( 'strval', $value ),
-				static function ( string $item ): bool {
-					return '' !== $item && '0' !== $item && 'false' !== strtolower( $item );
-				}
-			);
-
-			return array() !== array_values( $value );
-		}
-
-		if ( is_bool( $value ) ) {
-			return $value;
-		}
-
-		$value = strtolower( trim( (string) $value ) );
-
-		return in_array( $value, array( '1', 'true', 'yes', 'on' ), true );
 	}
 }

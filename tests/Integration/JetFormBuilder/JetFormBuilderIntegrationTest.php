@@ -1,309 +1,152 @@
 <?php
 declare(strict_types=1);
 
-if ( ! class_exists( 'MC4WP_Integration', false ) ) {
-abstract class MC4WP_Integration {
-	public string $name = '';
-	public string $description = '';
-	public string $slug = '';
-	public array $options = array();
-	protected string $checkbox_name = '';
+namespace Jet_Form_Builder\Blocks\Types {
+	abstract class Base {
+		public $use_style_manager = true;
+		public $block_attrs       = array();
+	}
+}
 
-	public function __construct( $slug, array $options ) {
-		$this->slug    = $slug;
-		$this->options = array_merge( $this->get_default_options(), $options );
+namespace JFB_Modules\Option_Field\Blocks\Checkbox {
+	final class Block_Type {
+		public const HANDLE = 'jet-fb-checkbox-field';
+	}
 
-		if ( '' === $this->checkbox_name ) {
-			$this->checkbox_name = '_mc4wp_subscribe_' . $this->slug;
+	final class Block_Render {
+		private $block;
+
+		public function __construct( $block ) {
+			$this->block = $block;
+		}
+
+		public function render(): string {
+			return json_encode( $this->block->block_attrs );
 		}
 	}
-
-	protected function get_default_options() {
-		return array(
-			'implicit' => 0,
-			'label'    => 'Sign me up for the newsletter!',
-			'precheck' => 0,
-			'wrap_p'   => 1,
-		);
-	}
-
-	public function get_data(): array {
-		return array_merge( (array) $_GET, (array) $_POST );
-	}
-
-	public function get_checkbox_html(): string {
-		return empty( $this->options['implicit'] ) ? '<input type="checkbox" name="' . $this->checkbox_name . '" value="1">' : '';
-	}
-
-	public function get_label_text(): string {
-		return $this->options['label'];
-	}
-
-	protected function subscribe( array $data, $related_object_id = 0 ): bool {
-		unset( $data, $related_object_id );
-		return true;
-	}
-
-	abstract protected function add_hooks();
-}
 }
 
-$GLOBALS['spmc4wp_registered_actions'] = array();
-$GLOBALS['spmc4wp_registered_filters'] = array();
-$GLOBALS['spmc4wp_jet_fb_live']        = (object) array(
-	'form_id' => 0,
-);
-$GLOBALS['spmc4wp_jet_fb_context']     = new class() {
-	public array $request = array();
+namespace {
+	function wp_enqueue_script( $handle ): void {}
 
-	public function resolve_request( $secure = false ): array {
-		unset( $secure );
-		return $this->request;
+	function jet_fb_context(): object {
+		return $GLOBALS['spmc4wp_jet_context'];
 	}
 
-	public function get_value( $name = '' ) {
-		return $this->request[ $name ] ?? null;
-	}
-};
+	use SPMC4WP\Integrations\JetFormBuilder\Integration;
+	use SPMC4WP\Integrations\JetFormBuilder\OptinField;
+	use SPMC4WP\Tests\Support\FormFieldTestCase;
 
-if ( ! function_exists( 'add_action' ) ) {
-	function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ): void {
-		$GLOBALS['spmc4wp_registered_actions'][] = array(
-			'hook'          => $hook,
-			'callback'      => $callback,
-			'priority'      => $priority,
-			'accepted_args' => $accepted_args,
-		);
-	}
-}
+	/**
+	 * @runTestsInSeparateProcesses
+	 * @preserveGlobalState disabled
+	 */
+	final class JetFormBuilderIntegrationTest extends FormFieldTestCase {
+		private function submit( Integration $integration, array $fields, bool $success = true ): void {
+			$GLOBALS['spmc4wp_jet_context'] = new class( $fields ) {
+				private array $fields;
 
-if ( ! function_exists( 'add_filter' ) ) {
-	function add_filter( $hook, $callback, $priority = 10, $accepted_args = 1 ): void {
-		$GLOBALS['spmc4wp_registered_filters'][] = array(
-			'hook'          => $hook,
-			'callback'      => $callback,
-			'priority'      => $priority,
-			'accepted_args' => $accepted_args,
-		);
-	}
-}
+				public function __construct( array $fields ) {
+					$this->fields = $fields;
+				}
 
-if ( ! function_exists( 'is_email' ) ) {
-	function is_email( string $email ): bool {
-		return false !== filter_var( $email, FILTER_VALIDATE_EMAIL );
-	}
-}
+				public function resolve_request(): array {
+					return array_map( static fn( $field ) => $field[1], $this->fields );
+				}
 
-if ( ! function_exists( 'esc_attr' ) ) {
-	function esc_attr( string $value ): string {
-		return htmlspecialchars( $value, ENT_QUOTES );
-	}
-}
+				public function iterate_parsers(): \Generator {
+					foreach ( $this->fields as $name => $field ) {
+						yield $name => new class( $field ) {
+							private array $field;
 
-if ( ! function_exists( 'wp_kses_post' ) ) {
-	function wp_kses_post( string $value ): string {
-		// Like WordPress, drop inputs and SVG.
-		return (string) preg_replace( '#</?(?:input|svg|path)\b[^>]*>#i', '', $value );
-	}
-}
+							public function __construct( array $field ) {
+								$this->field = $field;
+							}
 
-if ( ! function_exists( 'wp_unslash' ) ) {
-	function wp_unslash( $value ) {
-		return $value;
-	}
-}
+							public function get_type(): string {
+								return $this->field[0];
+							}
 
-if ( ! function_exists( 'jet_fb_context' ) ) {
-	function jet_fb_context() {
-		return $GLOBALS['spmc4wp_jet_fb_context'];
-	}
-}
+							public function get_value() {
+								return $this->field[1];
+							}
 
-if ( ! function_exists( 'jet_fb_live' ) ) {
-	function jet_fb_live() {
-		return $GLOBALS['spmc4wp_jet_fb_live'];
-	}
-}
+							public function get_settings(): array {
+								return $this->field[2] ?? array();
+							}
+						};
+					}
+				}
+			};
 
-require_once dirname( __DIR__, 3 ) . '/app/Integrations/JetFormBuilder/SubscriptionDataBuilder.php';
-require_once dirname( __DIR__, 3 ) . '/app/Integrations/JetFormBuilder/Hooks.php';
-require_once dirname( __DIR__, 3 ) . '/app/Integrations/JetFormBuilder/Integration.php';
+			$handler = new class() {
+				public function get_form_id(): int {
+					return 77;
+				}
+			};
 
-use SPMC4WP\Integrations\JetFormBuilder\Integration;
-use SPMC4WP\Tests\Support\LegacyTestCase;
+			$integration->handle_submission( $handler, $success );
+		}
 
-final class TestableJetFormBuilderIntegration extends Integration {
-	public array $subscriptions = array();
+		public function test_ticked_field_subscribes_with_its_own_settings(): void {
+			$integration = new Integration( 'jetformbuilder', array() );
+			$integration->boot();
+			$this->assertRegisteredHook( $GLOBALS['spmc4wp_hooks'], 'jet-form-builder/form-handler/after-send' );
+			$this->assertRegisteredHook( $GLOBALS['spmc4wp_hooks'], 'jet-form-builder/blocks/register' );
 
-	protected function perform_subscribe( array $data, $related_object_id = 0 ): bool {
-		$this->subscriptions[] = array(
-			'data'              => $data,
-			'related_object_id' => $related_object_id,
-		);
+			$blocks = new class() {
+				public $block;
 
-		return true;
-	}
+				public function register_block_type( $block ): void {
+					$this->block = $block;
+				}
+			};
+			$integration->register_field( $blocks );
+			$this->assertInstanceOf( OptinField::class, $blocks->block );
 
-	public function boot_hooks_for_test(): void {
-		$this->add_hooks();
-	}
-}
-
-/**
- * @runInSeparateProcess
- * @preserveGlobalState disabled
- */
-final class JetFormBuilderIntegrationTest extends LegacyTestCase {
-	public function test_legacy_jetformbuilder_integration_scenarios(): void {
-		$integration = new TestableJetFormBuilderIntegration( 'jetformbuilder', array() );
-		$integration->boot_hooks_for_test();
-
-		$this->assertRegisteredHook( $GLOBALS['spmc4wp_registered_filters'], 'jet-form-builder/before-render-field', 'Missing before-render-field hook.' );
-		$this->assertRegisteredHook( $GLOBALS['spmc4wp_registered_filters'], 'jet-form-builder/before-end-form', 'Missing before-end-form hook.' );
-		$this->assertRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'jet-form-builder/form-handler/after-send', 'Missing after-send hook.' );
-		$this->assertSame( 20, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_filters'], 'jet-form-builder/before-render-field' )['priority'] );
-		$this->assertSame( 5, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_filters'], 'jet-form-builder/before-render-field' )['accepted_args'] );
-		$this->assertSame( 20, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_filters'], 'jet-form-builder/before-end-form' )['priority'] );
-		$this->assertSame( 2, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_filters'], 'jet-form-builder/before-end-form' )['accepted_args'] );
-		$this->assertSame( 20, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'jet-form-builder/form-handler/after-send' )['priority'] );
-		$this->assertSame( 2, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'jet-form-builder/form-handler/after-send' )['accepted_args'] );
-
-		$this->assertFalse( $integration->is_installed() );
-		define( 'JET_FORM_BUILDER_VERSION', '3.5.6.3' );
-		$this->assertTrue( $integration->is_installed() );
-
-		$GLOBALS['spmc4wp_jet_fb_live']->form_id = 77;
-
-			$prepended = $integration->render_checkbox_before_field(
-				null,
-				'submit-field',
+			$this->submit(
+				$integration,
 				array(
-					'action_type' => 'submit',
-				),
-				'',
-				null
-		);
-
-		$this->assertStringContainsString( '_mc4wp_subscribe_jetformbuilder', $prepended );
-		$this->assertStringContainsString( 'jet-form-builder__field-label', $prepended );
-			$this->assertStringContainsString( 'type="hidden"', $prepended );
-			$this->assertStringContainsString( 'type="checkbox"', $prepended );
-
-			$unchanged = $integration->render_checkbox_before_field(
-			'before',
-			'text-field',
-			array(
-				'name' => 'full_name',
-			),
-			'',
-			null
-		);
-
-			$this->assertSame( 'before', $unchanged );
-
-			$null_unchanged = $integration->render_checkbox_before_field(
-				null,
-				'text-field',
-				array(
-					'name' => 'full_name',
-				),
-				'',
-				null
-			);
-
-			$this->assertSame( '', $null_unchanged );
-
-			$with_submit_seen = $integration->render_checkbox_before_end_form(
-				null,
-				(object) array(
-					'form_id' => 77,
+					'email'           => array( 'text-field', 'ada@example.com' ),
+					'mailchimp_optin' => array( 'spmc4wp-optin', '1', array( 'spmc4wp_list' => 'list2', 'spmc4wp_double_optin' => false ) ),
 				)
 			);
 
-			$this->assertSame( '', $with_submit_seen );
+			$this->assertCount( 1, $GLOBALS['spmc4wp_subscriptions'] );
+			$this->assertSame( 'ada@example.com', $GLOBALS['spmc4wp_subscriptions'][0]['email'] );
+			$this->assertSame( array( 'list2' ), $GLOBALS['spmc4wp_subscriptions'][0]['lists'] );
+			$this->assertSame( 0, $GLOBALS['spmc4wp_subscriptions'][0]['double_optin'] );
+			$this->assertSame( 77, $GLOBALS['spmc4wp_subscriptions'][0]['related_id'] );
+		}
 
-			$fallback = $integration->render_checkbox_before_end_form(
-				null,
-				(object) array(
-					'form_id' => 88,
-				)
-			);
+		public function test_no_subscription_without_consent(): void {
+			$integration = new Integration( 'jetformbuilder', array( 'implicit' => 1 ) );
+			$email       = array( 'email' => array( 'text-field', 'ada@example.com' ) );
 
-		$this->assertStringContainsString( '_mc4wp_subscribe_jetformbuilder', $fallback );
+			$this->submit( $integration, $email );
+			$this->submit( $integration, $email + array( 'mailchimp_optin' => array( 'spmc4wp-optin', '' ) ) );
+			$this->submit( $integration, $email + array( 'mailchimp_optin' => array( 'text-field', '1' ) ) );
+			$this->submit( $integration, $email + array( 'mailchimp_optin' => array( 'spmc4wp-optin', '1' ) ), false );
 
-		$GLOBALS['spmc4wp_jet_fb_context']->request = array(
-			'_mc4wp_subscribe_jetformbuilder' => '1',
-			'email_address'                   => 'ada@example.com',
-			'first_name'                      => 'Ada',
-			'last_name'                       => 'Lovelace',
-		);
+			$this->assertSame( array(), $GLOBALS['spmc4wp_subscriptions'] );
+		}
 
-		$integration->handle_submission(
-			new class() {
-				public function get_form_id(): int {
-					return 77;
-				}
-			},
-			true
-		);
+		public function test_block_renders_one_option(): void {
+			$block = new OptinField();
+			$metadata = json_decode( file_get_contents( $block->get_path_metadata_block() . '/block.json' ), true );
+			$this->assertSame( 'jet-forms/' . $block->get_name(), $metadata['name'] );
 
-		$this->assertCount( 1, $integration->subscriptions );
-		$this->assertSame( 'ada@example.com', $integration->subscriptions[0]['data']['EMAIL'] );
-		$this->assertSame( 'Ada Lovelace', $integration->subscriptions[0]['data']['NAME'] );
-		$this->assertSame( 77, $integration->subscriptions[0]['related_object_id'] );
+			// Default values are not saved, and JetFormBuilder ignores a saved field without a name.
+			$script = file_get_contents( dirname( __DIR__, 3 ) . '/assets/build/jetformbuilder-optin.js' );
+			$this->assertStringContainsString( "name: 'mailchimp_optin_'", $script );
+			$this->assertStringNotContainsString( 'mailchimp', $metadata['attributes']['name']['default'] );
 
-		$GLOBALS['spmc4wp_jet_fb_context']->request = array(
-			'_mc4wp_subscribe_jetformbuilder' => '1',
-			'email_address'                   => 'grace@example.com',
-		);
+			$block->block_attrs = array( 'label' => '<b>News</b>', 'spmc4wp_precheck' => true );
+			$attrs              = json_decode( $block->get_block_renderer(), true );
 
-		$integration->handle_submission(
-			new class() {
-				public function get_form_id(): int {
-					return 77;
-				}
-			},
-			false
-		);
-
-		$this->assertCount( 1, $integration->subscriptions );
-
-		$GLOBALS['spmc4wp_jet_fb_context']->request = array(
-			'_mc4wp_subscribe_jetformbuilder' => '0',
-			'email_address'                   => 'grace@example.com',
-		);
-
-		$integration->handle_submission(
-			new class() {
-				public function get_form_id(): int {
-					return 77;
-				}
-			},
-			true
-		);
-
-		$this->assertCount( 1, $integration->subscriptions );
-
-		$GLOBALS['spmc4wp_jet_fb_context']->request = array(
-			'_mc4wp_subscribe_jetformbuilder' => '1',
-			'full_name'                       => 'No Email',
-		);
-
-		$integration->handle_submission(
-			new class() {
-				public function get_form_id(): int {
-					return 77;
-				}
-			},
-			true
-		);
-
-		$this->assertCount( 1, $integration->subscriptions );
-	}
-
-	public function test_implicit_mode_renders_no_checkbox(): void {
-		$integration = new TestableJetFormBuilderIntegration( 'jetformbuilder', array( 'implicit' => 1 ) );
-
-		$this->assertSame( '', $integration->render_checkbox_before_end_form( '', (object) array( 'form_id' => 88 ) ) );
+			$this->assertSame( array( array( 'value' => '1', 'label' => '&lt;b&gt;News&lt;/b&gt;' ) ), $attrs['field_options'] );
+			$this->assertSame( array( '1' ), $attrs['default'] );
+			$this->assertSame( '', $attrs['label'] );
+		}
 	}
 }

@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace SPMC4WP\Integrations\EverestForms;
 
 /**
- * Registers Everest Forms rendering and submission hooks.
+ * Registers Everest Forms field and submission hooks.
  */
 final class Hooks {
 	/**
@@ -35,7 +35,7 @@ final class Hooks {
 	 * @return void
 	 */
 	public function register(): void {
-		add_action( 'everest_forms_display_submit_before', array( $this->integration, 'render_checkbox' ), 20, 1 );
+		add_filter( 'everest_forms_fields', array( $this->integration, 'register_field' ) );
 		add_action( 'everest_forms_process_complete', array( $this->integration, 'handle_submission' ), 20, 4 );
 	}
 }

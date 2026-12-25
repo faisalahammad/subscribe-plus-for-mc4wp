@@ -35,7 +35,9 @@ final class Hooks {
 	 * @return void
 	 */
 	public function register(): void {
-		add_action( 'frm_before_submit_btn', array( $this->integration, 'render_checkbox' ), 20, 1 );
+		add_filter( 'frm_available_fields', array( $this->integration, 'register_field' ) );
+		add_filter( 'frm_get_field_type_class', array( $this->integration, 'get_field_class' ), 10, 2 );
+		add_filter( 'frm_get_default_value', array( $this->integration, 'get_default_value' ), 10, 2 );
 		add_action( 'frm_after_create_entry', array( $this->integration, 'handle_submission' ), 20, 3 );
 	}
 }
