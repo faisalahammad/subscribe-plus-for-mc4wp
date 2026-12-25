@@ -29,6 +29,11 @@ final class Integration extends \MC4WP_User_Integration {
 	private const JOB_SYNC_KEY = '_spmc4wp_sync';
 
 	/**
+	 * Job data key marking that automatic tags are on, so outdated ones have to be removed.
+	 */
+	private const JOB_AUTO_TAGS_KEY = '_spmc4wp_auto_tags';
+
+	/**
 	 * Sync data service.
 	 *
 	 * @var SyncService
@@ -48,6 +53,13 @@ final class Integration extends \MC4WP_User_Integration {
 	 * @var array<int, string>
 	 */
 	private array $job_tags = array();
+
+	/**
+	 * Outdated automatic tags to remove in the background job being processed.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $job_stale_tags = array();
 
 	/**
 	 * Constructor.
@@ -278,6 +290,8 @@ final class Integration extends \MC4WP_User_Integration {
 		// Mailchimp is called from a background job, so whatever it needs has to travel with the data.
 		$context[ self::JOB_TAGS_KEY ] = TagSettings::resolve_tags( $this->options, (array) ( $context['TAGS'] ?? array() ) );
 		$context[ self::JOB_SYNC_KEY ] = 'registered' !== ( $context['WLMEVENT'] ?? '' );
+
+		$context[ self::JOB_AUTO_TAGS_KEY ] = TagSettings::MODE_AUTO_CUSTOM === $this->options['tag_mode'];
 		unset( $context['TAGS'] );
 
 		return array_merge( (array) $data, $context );
@@ -293,24 +307,39 @@ final class Integration extends \MC4WP_User_Integration {
 		$data    = (array) $args['data'];
 		$tags    = (array) ( $data[ self::JOB_TAGS_KEY ] ?? array() );
 		$is_sync = ! empty( $data[ self::JOB_SYNC_KEY ] );
+		$is_auto = ! empty( $data[ self::JOB_AUTO_TAGS_KEY ] );
+		$members = array();
 
-		unset( $data[ self::JOB_TAGS_KEY ], $data[ self::JOB_SYNC_KEY ] );
+		unset( $data[ self::JOB_TAGS_KEY ], $data[ self::JOB_SYNC_KEY ], $data[ self::JOB_AUTO_TAGS_KEY ] );
 		$args['data'] = $data;
 
-		if ( $is_sync ) {
-			$args['list_ids'] = $this->filter_subscribed_lists( (array) $args['list_ids'], (string) ( $data['EMAIL'] ?? '' ) );
-
-			if ( array() === $args['list_ids'] ) {
-				return false;
-			}
+		if ( $is_sync || $is_auto ) {
+			$members = $this->find_members( (array) $args['list_ids'], (string) ( $data['EMAIL'] ?? '' ) );
 		}
 
-		$this->job_tags = $tags;
+		if ( $is_sync ) {
+			$members = array_filter(
+				$members,
+				static function ( $member ): bool {
+					return 'subscribed' === ( $member->status ?? '' );
+				}
+			);
+
+			if ( array() === $members ) {
+				return false;
+			}
+
+			$args['list_ids'] = array_map( 'strval', array_keys( $members ) );
+		}
+
+		$this->job_tags       = $tags;
+		$this->job_stale_tags = $is_auto ? $this->find_stale_tags( $members, $tags ) : array();
 
 		try {
 			return (bool) parent::process_background_subscribe( $args );
 		} finally {
-			$this->job_tags = array();
+			$this->job_tags       = array();
+			$this->job_stale_tags = array();
 		}
 	}
 
@@ -323,6 +352,13 @@ final class Integration extends \MC4WP_User_Integration {
 	public function filter_subscriber_data( \MC4WP_MailChimp_Subscriber $subscriber ): \MC4WP_MailChimp_Subscriber {
 		if ( array() !== $this->job_tags ) {
 			$subscriber->tags = array_values( array_unique( array_merge( (array) $subscriber->tags, $this->job_tags ) ) );
+		}
+
+		foreach ( $this->job_stale_tags as $tag ) {
+			$subscriber->tags[] = array(
+				'name'   => $tag,
+				'status' => 'inactive',
+			);
 		}
 
 		return $subscriber;
@@ -411,32 +447,47 @@ final class Integration extends \MC4WP_User_Integration {
 	}
 
 	/**
-	 * Keep only the lists the address is currently subscribed to.
+	 * Look up the address on each list.
 	 *
-	 * When Mailchimp cannot tell, the list is skipped rather than risk re-subscribing someone.
+	 * Lists where the address is missing, or where Mailchimp cannot tell, are left out. A sync skips
+	 * those lists rather than risk re-subscribing someone.
 	 *
 	 * @param array<int, string> $list_ids Mailchimp list IDs.
 	 * @param string             $email    Subscriber email address.
-	 * @return array<int, string>
+	 * @return array<int|string, object> Mailchimp members keyed by list ID.
 	 */
-	private function filter_subscribed_lists( array $list_ids, string $email ): array {
-		$subscribed = array();
+	private function find_members( array $list_ids, string $email ): array {
+		$members = array();
 
 		foreach ( $list_ids as $list_id ) {
 			try {
-				$member = $this->get_api()->get_list_member( $list_id, $email );
-
-				if ( 'subscribed' === ( $member->status ?? '' ) ) {
-					$subscribed[] = $list_id;
-				}
+				$members[ $list_id ] = $this->get_api()->get_list_member( $list_id, $email );
 			} catch ( \MC4WP_API_Resource_Not_Found_Exception $e ) {
 				continue;
 			} catch ( \MC4WP_API_Exception $e ) {
-				$this->get_log()->error( sprintf( '%s > Membership sync skipped, Mailchimp API error: %s', $this->name, $e->getMessage() ) );
+				$this->get_log()->error( sprintf( '%s > Could not look up the subscriber, Mailchimp API error: %s', $this->name, $e->getMessage() ) );
 			}
 		}
 
-		return $subscribed;
+		return $members;
+	}
+
+	/**
+	 * Collect the outdated automatic tags of the given Mailchimp members.
+	 *
+	 * @param array<int|string, object> $members      Mailchimp members.
+	 * @param array<int, string>        $current_tags Tags that describe the current state.
+	 * @return array<int, string>
+	 */
+	private function find_stale_tags( array $members, array $current_tags ): array {
+		$member_tags = array();
+
+		// shortcut: Mailchimp returns at most 50 tags here, page through the member tags endpoint if contacts carry more.
+		foreach ( $members as $member ) {
+			$member_tags = array_merge( $member_tags, array_column( (array) ( $member->tags ?? array() ), 'name' ) );
+		}
+
+		return SyncPayloadBuilder::find_stale_tags( $member_tags, $current_tags );
 	}
 
 	/**

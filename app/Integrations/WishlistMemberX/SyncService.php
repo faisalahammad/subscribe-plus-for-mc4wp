@@ -22,8 +22,9 @@ final class SyncService {
 	 * @return array<string, mixed>
 	 */
 	public function build_context( \WP_User $user, string $event, array $inactive_levels = array() ): array {
-		$current_levels = $this->get_current_levels( $user->ID );
-		$all_level_ids  = array_values( array_unique( array_merge( $current_levels, $inactive_levels ) ) );
+		$current_levels  = $this->get_current_levels( $user->ID );
+		$inactive_levels = array_merge( $inactive_levels, $this->get_lost_levels( $user->ID, $current_levels ) );
+		$all_level_ids   = array_values( array_unique( array_merge( $current_levels, $inactive_levels ) ) );
 
 		return SyncPayloadBuilder::build(
 			$user,
@@ -35,7 +36,7 @@ final class SyncService {
 	}
 
 	/**
-	 * Return current Wishlist Member levels for a user.
+	 * Return current Wishlist Member levels for a user, without the internal per-user "U-{id}" level.
 	 *
 	 * @param int $user_id User ID.
 	 * @return array<int, string>
@@ -45,13 +46,33 @@ final class SyncService {
 			return array();
 		}
 
-		$levels = wishlistmember_instance()->get_membership_levels( $user_id );
+		$levels = wishlistmember_instance()->get_membership_levels( $user_id, null, null, null, true );
 
 		if ( ! is_array( $levels ) ) {
 			return array();
 		}
 
 		return array_values( array_unique( array_filter( array_map( 'strval', $levels ), 'strlen' ) ) );
+	}
+
+	/**
+	 * Return the levels WishList Member still lists for a user although they are cancelled or expired.
+	 *
+	 * @param int                $user_id   User ID.
+	 * @param array<int, string> $level_ids Current level IDs.
+	 * @return array<int, string>
+	 */
+	private function get_lost_levels( int $user_id, array $level_ids ): array {
+		return array_values(
+			array_filter(
+				$level_ids,
+				static function ( string $level_id ) use ( $user_id ): bool {
+					$wishlist_member = wishlistmember_instance();
+
+					return $wishlist_member->level_cancelled( $level_id, $user_id ) || $wishlist_member->level_expired( $level_id, $user_id );
+				}
+			)
+		);
 	}
 
 	/**

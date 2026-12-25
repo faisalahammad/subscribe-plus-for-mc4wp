@@ -81,7 +81,18 @@ if ( ! class_exists( 'MC4WP_User_Integration', false ) ) {
 					if ( $GLOBALS['spmc4wp_member'] instanceof Exception ) {
 						throw $GLOBALS['spmc4wp_member'];
 					}
-					return (object) array( 'status' => $GLOBALS['spmc4wp_member'] );
+					return (object) array(
+						'status' => $GLOBALS['spmc4wp_member'],
+						'tags'   => array_map(
+							static function ( string $name ): object {
+								return (object) array(
+									'id'   => 1,
+									'name' => $name,
+								);
+							},
+							$GLOBALS['spmc4wp_member_tags']
+						),
+					);
 				}
 			};
 		}
@@ -119,6 +130,35 @@ if ( ! function_exists( 'get_user_meta' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wishlistmember_instance' ) ) {
+	function wishlistmember_instance(): object {
+		return new class() {
+			public function get_membership_levels( $id, $names = null, $active_only = null, $no_cache = null, $no_userlevels = null ): array {
+				unset( $names, $active_only, $no_cache );
+				return array_merge( array_keys( $GLOBALS['spmc4wp_levels'] ), $no_userlevels ? array() : array( 'U-' . $id ) );
+			}
+
+			public function level_cancelled( $level, $id ): bool {
+				unset( $id );
+				return 'cancelled' === $GLOBALS['spmc4wp_levels'][ $level ];
+			}
+
+			public function level_expired( $level, $id ): bool {
+				unset( $id );
+				return 'expired' === $GLOBALS['spmc4wp_levels'][ $level ];
+			}
+
+			public function get_option( $name ): array {
+				unset( $name );
+				return array(
+					'1' => array( 'name' => 'Gold' ),
+					'2' => array( 'name' => 'Silver' ),
+				);
+			}
+		};
+	}
+}
+
 $spmc4wp_dir = dirname( __DIR__, 3 ) . '/app/Integrations/WishlistMemberX/';
 foreach ( array( 'SyncPayloadBuilder', 'SyncService', 'TagSettings', 'RegistrationFormInjector', 'Integration' ) as $spmc4wp_class ) {
 	require_once $spmc4wp_dir . $spmc4wp_class . '.php';
@@ -143,6 +183,9 @@ final class WishlistMemberXIntegrationTest extends LegacyTestCase {
 		$GLOBALS['spmc4wp_log']       = array();
 		$GLOBALS['spmc4wp_user_meta'] = array();
 		$GLOBALS['spmc4wp_member']    = 'subscribed';
+		$GLOBALS['spmc4wp_levels']    = array( '1' => 'active' );
+
+		$GLOBALS['spmc4wp_member_tags'] = array();
 
 		$this->integration = new Integration(
 			'wishlist-member-x',
@@ -166,6 +209,61 @@ final class WishlistMemberXIntegrationTest extends LegacyTestCase {
 		$this->assertContains( 'wlm-event-registered', $GLOBALS['spmc4wp_sent'][0]['tags'] );
 		$this->assertArrayNotHasKey( '_spmc4wp_tags', $GLOBALS['spmc4wp_sent'][0]['data'] );
 		$this->assertArrayNotHasKey( '_spmc4wp_sync', $GLOBALS['spmc4wp_sent'][0]['data'] );
+		$this->assertArrayNotHasKey( '_spmc4wp_auto_tags', $GLOBALS['spmc4wp_sent'][0]['data'] );
+	}
+
+	public function test_internal_user_level_is_not_sent(): void {
+		$this->integration->subscribe_from_registration( 9 );
+		$this->run_last_job();
+
+		$this->assertSame(
+			array( 'wlm-event-registered', 'wlm-status-registered', 'wlm-level-1', 'wlm-level-gold', 'vip' ),
+			$GLOBALS['spmc4wp_sent'][0]['tags']
+		);
+		$this->assertSame( '1', $GLOBALS['spmc4wp_sent'][0]['data']['WLMLEVELS'] );
+	}
+
+	public function test_outdated_automatic_tags_are_removed(): void {
+		$GLOBALS['spmc4wp_member_tags'] = array( 'newsletter', 'wlm-event-registered', 'wlm-level-2', 'wlm-level-silver' );
+		$this->integration->subscribe_from_registration( 9 );
+		$this->integration->sync_removed_levels( 9, array( '2' ) );
+		$this->run_last_job();
+
+		$tags = $GLOBALS['spmc4wp_sent'][0]['tags'];
+		$this->assertContains( 'wlm-inactive-2', $tags );
+		$this->assertSame(
+			array( 'wlm-event-registered', 'wlm-level-2', 'wlm-level-silver' ),
+			array_column( array_filter( $tags, 'is_array' ), 'name' )
+		);
+		$this->assertSame( array( 'inactive' ), array_values( array_unique( array_column( array_filter( $tags, 'is_array' ), 'status' ) ) ) );
+	}
+
+	public function test_cancelled_and_expired_levels_stay_inactive_on_later_events(): void {
+		$this->integration->subscribe_from_registration( 9 );
+
+		foreach ( array( 'cancelled', 'expired' ) as $index => $state ) {
+			$GLOBALS['spmc4wp_levels'] = array(
+				'1' => 'active',
+				'2' => $state,
+			);
+			$this->integration->sync_approved_levels( 9, array( '1' ) );
+			$this->run_last_job();
+
+			$this->assertSame(
+				array( 'wlm-event-approved', 'wlm-status-approved', 'wlm-level-1', 'wlm-level-gold', 'wlm-inactive-2', 'vip' ),
+				$GLOBALS['spmc4wp_sent'][ $index ]['tags']
+			);
+		}
+	}
+
+	public function test_tags_are_not_removed_when_automatic_tags_are_off(): void {
+		$GLOBALS['spmc4wp_member_tags'] = array( 'wlm-event-registered' );
+
+		$this->integration->options['tag_mode'] = 'custom';
+		$this->integration->subscribe_from_registration( 9 );
+		$this->run_last_job();
+
+		$this->assertSame( array( 'vip' ), $GLOBALS['spmc4wp_sent'][0]['tags'] );
 	}
 
 	public function test_lifecycle_sync_only_updates_current_subscribers(): void {
