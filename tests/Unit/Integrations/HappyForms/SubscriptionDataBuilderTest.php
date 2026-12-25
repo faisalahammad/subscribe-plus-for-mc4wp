@@ -95,8 +95,8 @@ final class HappyFormsSubscriptionDataBuilderTest extends LegacyTestCase {
 		);
 
 		$this->assertSame( 'sam@example.com', $email_only_payload['EMAIL'] );
-		$this->assertSame( 'sam', $email_only_payload['NAME'] );
-		$this->assertSame( 'sam', $email_only_payload['FNAME'] );
+		$this->assertSame( '', $email_only_payload['NAME'] );
+		$this->assertSame( '', $email_only_payload['FNAME'] );
 		$this->assertSame( '', $email_only_payload['LNAME'] );
 
 		$empty_payload = SubscriptionDataBuilder::build(

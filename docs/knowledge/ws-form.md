@@ -105,7 +105,7 @@ Recommended payload strategy:
 1. Use explicit action mappings first.
 2. Use semantic `find_field_value()` helpers second.
 3. Fallback to full-name label heuristics.
-4. If only email exists, derive `NAME` and `FNAME` from the email local part.
+4. If only email exists, leave `NAME` and `FNAME` empty.
 
 The normalized output should continue to contain:
 

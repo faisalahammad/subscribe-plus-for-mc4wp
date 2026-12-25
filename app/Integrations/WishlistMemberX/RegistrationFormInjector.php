@@ -25,6 +25,9 @@ final class RegistrationFormInjector {
 			return $content;
 		}
 
+		// A "$" or a backslash in the label would otherwise be read as a preg_replace() reference.
+		$markup = addcslashes( $markup, '\\$' );
+
 		// Insert before the submit button for better UX (checkbox above submit button).
 		$pattern = '/(<input\b[^>]*id=(["\'])wlm_new_user_submit_button\2[^>]*>)/is';
 		$result  = preg_replace( $pattern, $markup . '$1', $content, 1 );

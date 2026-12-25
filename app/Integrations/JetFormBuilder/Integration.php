@@ -260,8 +260,13 @@ class Integration extends \MC4WP_Integration {
 	 * @return string
 	 */
 	private function get_checkbox_markup(): string {
+		// Empty when the integration is implicit or the checkbox is filtered off.
+		if ( '' === $this->get_checkbox_html() ) {
+			return '';
+		}
+
 		$checked = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
-		$label   = wp_kses_post( (string) $this->options['label'] );
+		$label   = wp_kses_post( (string) $this->get_label_text() );
 
 		return sprintf(
 			'<div class="jet-form-builder-row field-type-checkbox-field spmc4wp-jetformbuilder-row"><div class="jet-form-builder__field-wrap checkboxes-wrap checkradio-wrap"><input type="hidden" name="%1$s" value="0" /><label class="jet-form-builder__field-label for-checkbox"><input type="checkbox" class="jet-form-builder__field checkboxes-field checkradio-field" name="%1$s" value="1"%2$s><span>%3$s</span></label></div></div>',

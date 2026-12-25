@@ -14,14 +14,17 @@ namespace SPMC4WP\Integrations\EventTickets;
  */
 final class SubscriptionDataBuilder {
 	/**
-	 * Build MC4WP merge data from an RSVP attendee payload.
+	 * Build MC4WP merge data from an attendee payload.
+	 *
+	 * The purchaser is the person who saw the checkbox, so their details win over
+	 * those of the ticket holder.
 	 *
 	 * @param array<string, mixed> $attendee RSVP attendee payload.
 	 * @return array<string, string>
 	 */
 	public static function build( array $attendee ): array {
-		$email = trim( (string) ( $attendee['holder_email'] ?? $attendee['purchaser_email'] ?? '' ) );
-		$name  = self::resolve_name( $attendee, $email );
+		$email = self::first_filled( $attendee, 'purchaser_email', 'holder_email' );
+		$name  = self::first_filled( $attendee, 'purchaser_name', 'holder_name' );
 		$parts = self::split_name( $name );
 
 		return array(
@@ -33,24 +36,17 @@ final class SubscriptionDataBuilder {
 	}
 
 	/**
-	 * Resolve the display name for the attendee.
+	 * Return the first non-empty value of two attendee keys.
 	 *
-	 * @param array<string, mixed> $attendee RSVP attendee payload.
-	 * @param string               $email    Resolved email address.
+	 * @param array<string, mixed> $attendee Attendee payload.
+	 * @param string               $key      Preferred key.
+	 * @param string               $fallback Key to use when the preferred one is empty.
 	 * @return string
 	 */
-	private static function resolve_name( array $attendee, string $email ): string {
-		$name = trim( (string) ( $attendee['holder_name'] ?? $attendee['purchaser_name'] ?? '' ) );
+	private static function first_filled( array $attendee, string $key, string $fallback ): string {
+		$value = trim( (string) ( $attendee[ $key ] ?? '' ) );
 
-		if ( '' !== $name ) {
-			return $name;
-		}
-
-		if ( false !== strpos( $email, '@' ) ) {
-			return (string) strstr( $email, '@', true );
-		}
-
-		return $email;
+		return '' !== $value ? $value : trim( (string) ( $attendee[ $fallback ] ?? '' ) );
 	}
 
 	/**

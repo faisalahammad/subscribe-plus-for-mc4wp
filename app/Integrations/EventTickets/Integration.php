@@ -57,6 +57,13 @@ class Integration extends \MC4WP_Integration {
 	private bool $tickets_commerce_script_added = false;
 
 	/**
+	 * Whether the checkbox was already rendered on the current checkout.
+	 *
+	 * @var bool
+	 */
+	private bool $tickets_commerce_checkbox_rendered = false;
+
+	/**
 	 * Tickets Commerce orders queued for end-of-request processing.
 	 *
 	 * @var array<int, int>
@@ -86,7 +93,9 @@ class Integration extends \MC4WP_Integration {
 		add_action( 'tribe_template_after_include:tickets/v2/rsvp/form/fields/email', array( $this, 'render_template_checkbox' ), 20, 3 );
 		add_action( 'tribe_template_after_include:tickets/v2/rsvp/ari/form/fields/email', array( $this, 'render_template_checkbox' ), 20, 3 );
 		add_action( 'tribe_template_after_include:tickets/blocks/rsvp/form/email', array( $this, 'render_template_checkbox' ), 20, 3 );
+		add_action( 'tribe_template_after_include:tickets/v2/commerce/rsvp/form/fields/email', array( $this, 'render_template_checkbox' ), 20, 3 );
 		add_action( 'tribe_template_after_include:tickets/v2/commerce/checkout/purchaser-info/email', array( $this, 'render_tickets_commerce_checkbox' ), 20, 3 );
+		add_action( 'tribe_template_after_include:tickets/v2/commerce/checkout/purchaser-info', array( $this, 'render_logged_in_checkout_checkbox' ), 20, 3 );
 		add_action( 'event_tickets_rsvp_tickets_generated', array( $this, 'subscribe_from_rsvp_order' ), 20, 3 );
 		add_action( 'tec_tickets_commerce_order_status_completed', array( $this, 'subscribe_from_tickets_commerce_order' ), 20, 3 );
 		add_action( 'shutdown', array( $this, 'process_pending_tickets_commerce_orders' ), 20, 0 );
@@ -136,6 +145,29 @@ class Integration extends \MC4WP_Integration {
 
 		$this->output_checkbox();
 		$this->inject_tickets_commerce_script();
+		$this->tickets_commerce_checkbox_rendered = true;
+	}
+
+	/**
+	 * Render the checkbox for logged-in buyers, who get no purchaser fields.
+	 *
+	 * @param string $file     Template file path.
+	 * @param array  $name     Template name.
+	 * @param mixed  $template Template instance.
+	 * @return void
+	 */
+	public function render_logged_in_checkout_checkbox( string $file = '', array $name = array(), $template = null ): void {
+		$already_rendered = $this->tickets_commerce_checkbox_rendered;
+
+		// Reset, so a second checkout on the same page gets its own checkbox.
+		$this->tickets_commerce_checkbox_rendered = false;
+
+		if ( $already_rendered || ! is_user_logged_in() || ! is_object( $template ) || ! method_exists( $template, 'get' ) || empty( $template->get( 'items' ) ) ) {
+			return;
+		}
+
+		$this->render_tickets_commerce_checkbox( $file, $name, $template );
+		$this->tickets_commerce_checkbox_rendered = false;
 	}
 
 	/**
@@ -232,7 +264,10 @@ class Integration extends \MC4WP_Integration {
 	 * @return array<string, mixed>
 	 */
 	public function capture_tickets_commerce_purchaser_data( array $purchaser, array $data ): array {
-		$this->pending_tickets_commerce_optin = $this->extract_tickets_commerce_optin( $data );
+		// RSVP orders pass on only the name and email, so keep what the REST request already told us.
+		if ( null === $this->pending_tickets_commerce_optin ) {
+			$this->pending_tickets_commerce_optin = $this->extract_tickets_commerce_optin( $data );
+		}
 
 		return $purchaser;
 	}
@@ -275,7 +310,7 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		$route = (string) $request->get_route();
-		if ( ! preg_match( '#/commerce/[^/]+/order$#', $route ) ) {
+		if ( ! preg_match( '#/(?:commerce/[^/]+|rsvp/v2)/order$#', $route ) ) {
 			return $response;
 		}
 
@@ -283,7 +318,14 @@ class Integration extends \MC4WP_Integration {
 			return $response;
 		}
 
-		$this->pending_tickets_commerce_optin = $this->extract_tickets_commerce_optin( (array) $request->get_json_params() );
+		$data = (array) $request->get_json_params();
+
+		// The RSVP form posts form fields instead of JSON.
+		if ( array() === $data && method_exists( $request, 'get_body_params' ) ) {
+			$data = (array) $request->get_body_params();
+		}
+
+		$this->pending_tickets_commerce_optin = $this->extract_tickets_commerce_optin( $data );
 
 		return $response;
 	}
@@ -348,6 +390,10 @@ class Integration extends \MC4WP_Integration {
 	 * @return bool
 	 */
 	private function tickets_commerce_order_opted_in( int $order_id ): bool {
+		if ( ! empty( $this->options['implicit'] ) ) {
+			return true;
+		}
+
 		if ( ! function_exists( 'get_post_meta' ) ) {
 			return false;
 		}
@@ -399,37 +445,52 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		$script = <<<JS
-(function() {
+(function($) {
 	var fieldName = {$field_name};
-	var patch = function() {
+	var readOptIn = function(form) {
+		// Logged-in buyers have no purchaser form, so look in the whole page.
+		var scope = form && form.length && form.find('[name="' + fieldName + '"]').length ? form : $(document);
+
+		return scope.find('[name="' + fieldName + '"]:checked').length ? '1' : '0';
+	};
+	var patchPurchaserData = function() {
 		var commerce = window.tribe && window.tribe.tickets && window.tribe.tickets.commerce;
 
 		if (!commerce || typeof commerce.getPurchaserData !== 'function' || commerce.getPurchaserData.__spmc4wpEventTicketsPatched) {
-			return !!(commerce && commerce.getPurchaserData && commerce.getPurchaserData.__spmc4wpEventTicketsPatched);
+			return;
 		}
 
 		var original = commerce.getPurchaserData;
-		var patched = function(form) {
+		commerce.getPurchaserData = function(form) {
 			var data = original.call(this, form) || {};
-
-			if (form && form.length && typeof form.find === 'function') {
-				var checked = form.find('[name="' + fieldName + '"]:checked').val();
-				var fallback = form.find('[name="' + fieldName + '"]').first().val();
-
-				data[fieldName] = checked || fallback || '0';
-			}
+			data[fieldName] = readOptIn(form);
 
 			return data;
 		};
+		commerce.getPurchaserData.__spmc4wpEventTicketsPatched = true;
+	};
+	// Square builds its own purchaser data and also sends that to Square, so add the field to the order request only.
+	var patchSquare = function() {
+		var gateway = window.tribe && window.tribe.tickets && window.tribe.tickets.commerce && window.tribe.tickets.commerce.gateway;
+		var checkout = gateway && gateway.square && gateway.square.checkout;
 
-		patched.__spmc4wpEventTicketsPatched = true;
-		commerce.getPurchaserData = patched;
+		if (!checkout || typeof checkout.getRequestArgs !== 'function') {
+			return;
+		}
 
-		return true;
+		var original = checkout.getRequestArgs;
+		checkout.getRequestArgs = function(data, headers) {
+			if (data && data.purchaser) {
+				data[fieldName] = readOptIn();
+			}
+
+			return original.call(this, data, headers);
+		};
 	};
 
-	patch();
-})();
+	patchPurchaserData();
+	$(patchSquare);
+})(jQuery);
 JS;
 
 		wp_add_inline_script( 'tribe-tickets-commerce-js', $script, 'after' );

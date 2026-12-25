@@ -75,8 +75,8 @@ final class EverestFormsSubscriptionDataBuilderTest extends LegacyTestCase {
 			array( 'id' => 15 )
 		);
 
-		$this->assertSame( 'linus', $email_only_payload['NAME'] );
-		$this->assertSame( 'linus', $email_only_payload['FNAME'] );
+		$this->assertSame( '', $email_only_payload['NAME'] );
+		$this->assertSame( '', $email_only_payload['FNAME'] );
 		$this->assertSame( '', $email_only_payload['LNAME'] );
 	}
 }

@@ -47,3 +47,13 @@ do_action('bitform_submit_success', $this->_form_id, $entryID, $newPost, $_FILES
 - Field names/labels in Bit Form are highly dynamic. They are stored as specific keys (e.g., `bf-name-1`, `bf-email-2`). Custom fields like an MC4WP checkbox might get transformed into internal keys.
 - To detect opt-in, we need to inspect the `$submitted_data` or `$newPost` array for the `_mc4wp_subscribe_bit_form` key (depending on what slug is assigned). If Bit Form strips fields not defined in its internal schema, we might need to intercept the raw `$_POST` instead of relying solely on `$submitted_data` which might be filtered by `formatSubmittedData()`.
 - From `FrontendFormManager::validateFormSubmission`: Bit Form filters submissions by checking against `array_keys($form_fields)`. If our custom checkbox `_mc4wp_subscribe_bit_form` is NOT in the Bit Form builder schema, it will be `unset()` out of `$submitted_data`. Thus, checking `$_POST` directly in the hook might be necessary to see the raw checkbox.
+
+## Why the checkbox is auto-added
+
+No field API was found in the free builder, so this is the exception to the native field rule in `agent.md`.
+
+- The checkbox sits in the submit button helper text, which Bit Form filters without allowing inputs.
+- So the helper text holds a placeholder. `pre_kses` swaps in the checkbox on the final whole-form pass, the one whose allow list has `input`.
+- `bitform_after_save_entry_success` also runs for drafts. A draft subscribes once it is submitted, through `bitform_update_entry` and `bitform_after_update_entry_success`.
+- Forms with entry storage turned off never fire these hooks, so they cannot subscribe anyone.
+- Name fields are plain text fields. They are matched by label ("First Name", "Last Name") or autocomplete.

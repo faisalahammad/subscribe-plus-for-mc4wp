@@ -35,9 +35,13 @@ final class Hooks {
 	 * Rendering:
 	 *   bitform_filter_after_workflow_onload_fields runs after workflow on-load
 	 *   processing and before the form HTML is generated. We use it to inject
-	 *   the MC4WP opt-in checkbox HTML into the submit button's helperTxt
-	 *   property so it is rendered natively by Bit Form's theme engine.
+	 *   a checkbox placeholder into the submit button's helperTxt property so
+	 *   it is rendered natively by Bit Form's theme engine.
 	 *   Filter signature: ( object $fields, int|string $form_id ) -> object $fields
+	 *
+	 *   Bit Form strips inputs from helperTxt with wp_kses_post(). pre_kses swaps
+	 *   the placeholder for the checkbox when Bit Form filters the whole form,
+	 *   whose allow list does include inputs.
 	 *
 	 * Submission:
 	 *   bitform_after_save_entry_success fires once the DB transaction has
@@ -49,7 +53,10 @@ final class Hooks {
 	public function register(): void {
 		add_filter( 'bitform_filter_after_workflow_onload_fields', array( $this, 'enqueue_frontend_styles' ), 5, 2 );
 		add_filter( 'bitform_filter_after_workflow_onload_fields', array( $this->integration, 'inject_checkbox_into_fields' ), 10, 2 );
+		add_filter( 'pre_kses', array( $this->integration, 'replace_checkbox_placeholder' ), 10, 2 );
 		add_action( 'bitform_after_save_entry_success', array( $this->integration, 'handle_submission' ), 20, 4 );
+		add_action( 'bitform_update_entry', array( $this->integration, 'remember_draft' ), 20, 4 );
+		add_action( 'bitform_after_update_entry_success', array( $this->integration, 'handle_completed_draft' ), 20, 4 );
 	}
 
 	/**

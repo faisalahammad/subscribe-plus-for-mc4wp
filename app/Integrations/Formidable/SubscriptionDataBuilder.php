@@ -26,7 +26,7 @@ final class SubscriptionDataBuilder {
 		$name  = trim( implode( ' ', array_filter( $parts, 'strlen' ) ) );
 
 		if ( '' === $name ) {
-			$name  = self::resolve_name( $fields, $entry, $email );
+			$name  = self::resolve_name( $fields, $entry );
 			$parts = self::split_name( $name );
 		}
 
@@ -122,10 +122,9 @@ final class SubscriptionDataBuilder {
 	 *
 	 * @param array<int, object> $fields Formidable fields.
 	 * @param object             $entry  Saved Formidable entry object.
-	 * @param string             $email  Resolved email value.
 	 * @return string
 	 */
-	private static function resolve_name( array $fields, object $entry, string $email ): string {
+	private static function resolve_name( array $fields, object $entry ): string {
 		foreach ( $fields as $field ) {
 			$type      = strtolower( trim( (string) ( $field->type ?? '' ) ) );
 			$field_key = strtolower( trim( (string) ( $field->field_key ?? '' ) ) );
@@ -163,10 +162,6 @@ final class SubscriptionDataBuilder {
 			if ( false !== strpos( $field_key, 'name' ) || false !== strpos( $label, 'name' ) ) {
 				return $scalar;
 			}
-		}
-
-		if ( false !== strpos( $email, '@' ) ) {
-			return (string) strstr( $email, '@', true );
 		}
 
 		return '';

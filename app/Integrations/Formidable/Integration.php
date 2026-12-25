@@ -60,12 +60,18 @@ class Integration extends \MC4WP_Integration {
 			return;
 		}
 
+		// Imported entries were not submitted by a visitor.
+		if ( defined( 'WP_IMPORTING' ) && WP_IMPORTING ) {
+			return;
+		}
+
 		if ( ! class_exists( '\FrmEntry' ) || ! class_exists( '\FrmField' ) ) {
 			return;
 		}
 
 		$entry = \FrmEntry::getOne( $entry_id, true );
-		if ( ! is_object( $entry ) ) {
+		// is_draft is 0 for submitted entries; other values mark drafts and spam.
+		if ( ! is_object( $entry ) || 0 !== (int) ( $entry->is_draft ?? 0 ) ) {
 			return;
 		}
 

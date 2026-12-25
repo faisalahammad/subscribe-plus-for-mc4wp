@@ -32,8 +32,8 @@ final class EventTicketsSubscriptionDataBuilderTest extends LegacyTestCase {
 		);
 
 		$this->assertSame( 'grace@example.com', $fallback_payload['EMAIL'] );
-		$this->assertSame( 'grace', $fallback_payload['NAME'] );
-		$this->assertSame( 'grace', $fallback_payload['FNAME'] );
+		$this->assertSame( '', $fallback_payload['NAME'] );
+		$this->assertSame( '', $fallback_payload['FNAME'] );
 		$this->assertSame( '', $fallback_payload['LNAME'] );
 	}
 }

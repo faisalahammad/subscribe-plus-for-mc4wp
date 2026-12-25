@@ -37,6 +37,10 @@ abstract class MC4WP_Integration {
 	}
 
 	public function get_checkbox_html(): string {
+		if ( ! empty( $this->options['implicit'] ) ) {
+			return '';
+		}
+
 		$checked = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
 		$wrapper = ! empty( $this->options['wrap_p'] ) ? 'p' : 'span';
 
@@ -49,6 +53,10 @@ abstract class MC4WP_Integration {
 
 	public function output_checkbox(): void {
 		echo $this->get_checkbox_html();
+	}
+
+	public function get_label_text(): string {
+		return $this->options['label'];
 	}
 
 	protected function subscribe( array $data, $related_object_id = 0 ): bool {
@@ -184,5 +192,20 @@ final class FormidableIntegrationTest extends LegacyTestCase {
 		$_POST = array( '_mc4wp_subscribe_formidable' => '1' );
 		$integration->handle_submission( 1234, 18, array( 'is_child' => true ) );
 		$this->assertCount( 1, $integration->subscriptions );
+
+		// 1 is a draft, 4 is spam.
+		foreach ( array( 1, 4 ) as $status ) {
+			\FrmEntry::$entry->is_draft = $status;
+			$integration->handle_submission( 1234, 18, array() );
+		}
+		$this->assertCount( 1, $integration->subscriptions );
+
+		\FrmEntry::$entry->is_draft = 0;
+		$integration->handle_submission( 1234, 18, array() );
+		$this->assertCount( 2, $integration->subscriptions );
+
+		define( 'WP_IMPORTING', true );
+		$integration->handle_submission( 1234, 18, array() );
+		$this->assertCount( 2, $integration->subscriptions );
 	}
 }

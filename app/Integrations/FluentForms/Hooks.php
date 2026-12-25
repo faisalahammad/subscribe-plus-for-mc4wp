@@ -36,6 +36,8 @@ final class Hooks {
 	 */
 	public function register(): void {
 		add_action( 'fluentform/render_item_submit_button', array( $this->integration, 'render_standard_checkbox' ), 5, 2 );
+		// Multi-step forms render this instead of the submit button action.
+		add_action( 'fluentform/render_item_step_end', array( $this->integration, 'render_standard_checkbox' ), 5, 2 );
 		add_action( 'fluentform/submission_inserted', array( $this->integration, 'handle_submission' ), 20, 3 );
 		add_filter( 'fluentform/rendering_form', array( $this->integration, 'inject_conversational_checkbox' ), 20, 1 );
 	}

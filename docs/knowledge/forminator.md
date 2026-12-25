@@ -132,7 +132,8 @@ Best practice for SPMC4WP:
 - Prefer explicit `email` field types first
 - Prefer explicit `name` field types or first/last-name-like field names next
 - Fall back to any valid email-like scalar in the payload
-- Use the local part of the email as a final display-name fallback
+- Leave the name empty when no name field was submitted. Never build it from the email
+- Multiple name fields submit `first-name` and `last-name` keys, with hyphens
 
 ## Native Mailchimp Integration
 
@@ -170,3 +171,11 @@ Based on verified hooks and the current SPMC4WP architecture, the safest approac
 6. Build the MC4WP payload from Forminator’s field data array plus form field metadata.
 
 This matches the repo’s existing pattern of automatic checkbox injection while avoiding unsupported assumptions about Forminator’s internal field schema.
+
+## Why the checkbox is auto-added
+
+No field API was found in the free builder, so this is the exception to the native field rule in `agent.md`.
+
+- The checkbox is an injected `html` field. Forminator filters its content with `wp_kses_post()`, which removes inputs.
+- So the field holds a placeholder, and `forminator_render_fields_markup` swaps in the checkbox after filtering.
+- `forminator_custom_form_submit_before_set_fields` also runs for spam, draft and abandoned entries. Only `active` and `pending` (awaiting payment) entries subscribe.

@@ -42,6 +42,10 @@ abstract class MC4WP_Integration {
 	}
 
 	public function get_checkbox_html(): string {
+		if ( ! empty( $this->options['implicit'] ) ) {
+			return '';
+		}
+
 		$checked = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
 		$wrapper = ! empty( $this->options['wrap_p'] ) ? 'p' : 'span';
 
@@ -54,6 +58,10 @@ abstract class MC4WP_Integration {
 
 	public function output_checkbox(): void {
 		echo $this->get_checkbox_html();
+	}
+
+	public function get_label_text(): string {
+		return $this->options['label'];
 	}
 
 	protected function subscribe( array $data, $related_object_id = 0 ): bool {
@@ -94,6 +102,17 @@ if ( ! class_exists( 'SPMC4WP_FluentForms_Helper_Stub', false ) ) {
 		}
 	}
 }
+if ( ! class_exists( 'SPMC4WP_FluentForms_Submission_Stub', false ) ) {
+	final class SPMC4WP_FluentForms_Submission_Stub {
+		public static array $statuses = array();
+		public static function find( $id ): ?object {
+			return isset( self::$statuses[ $id ] ) ? (object) array( 'status' => self::$statuses[ $id ] ) : null;
+		}
+	}
+}
+if ( ! class_exists( 'FluentForm\\App\\Models\\Submission', false ) ) {
+	class_alias( 'SPMC4WP_FluentForms_Submission_Stub', 'FluentForm\\App\\Models\\Submission' );
+}
 if ( ! class_exists( 'FluentForm\\App\\Helpers\\Helper', false ) ) {
 	class_alias( 'SPMC4WP_FluentForms_Helper_Stub', 'FluentForm\\App\\Helpers\\Helper' );
 }
@@ -132,6 +151,7 @@ final class FluentFormsIntegrationTest extends LegacyTestCase {
 		$integration->boot_hooks_for_test();
 
 		$this->assertRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'fluentform/render_item_submit_button', 'Missing render hook.' );
+		$this->assertRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'fluentform/render_item_step_end', 'Missing multi-step render hook.' );
 		$this->assertRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'fluentform/submission_inserted', 'Missing submit hook.' );
 		$this->assertRegisteredHook( $GLOBALS['spmc4wp_registered_filters'], 'fluentform/rendering_form', 'Missing conversational filter.' );
 		$this->assertSame( 5, $this->findRegisteredHook( $GLOBALS['spmc4wp_registered_actions'], 'fluentform/render_item_submit_button' )['priority'] );
@@ -177,6 +197,7 @@ final class FluentFormsIntegrationTest extends LegacyTestCase {
 
 		$this->assertSame( 'input_checkbox', $last_field['element'] );
 		$this->assertSame( '_mc4wp_subscribe_fluent-forms', $last_field['attributes']['name'] );
+		$this->assertSame( '1', $last_field['settings']['advanced_options'][0]['value'] );
 		$this->assertCount( count( $fields ), $integration->inject_conversational_checkbox( $conversational )->fields['fields'] );
 
 		$submitted_form = (object) array(
@@ -259,5 +280,52 @@ final class FluentFormsIntegrationTest extends LegacyTestCase {
 		);
 		$this->assertCount( 3, $integration->subscriptions );
 		$this->assertFalse( $integration->is_installed() );
+	}
+
+	public function test_implicit_spam_conversational_and_column_fields(): void {
+		SPMC4WP_FluentForms_Helper_Stub::$conversational_forms[23] = true;
+
+		$form = (object) array(
+			'id'     => 23,
+			'fields' => array(
+				'fields' => array(
+					array(
+						'element' => 'container',
+						'columns' => array(
+							array(
+								'fields' => array(
+									array(
+										'element'    => 'input_email',
+										'attributes' => array( 'name' => 'work_address' ),
+									),
+								),
+							),
+						),
+					),
+				),
+			),
+		);
+		$data = array( 'work_address' => 'ada@example.com' );
+
+		// Fluent Forms drops the opt-in from conversational submissions, so it only exists in the raw request.
+		$explicit = new TestableFluentFormsIntegration( 'fluent-forms', array() );
+		$explicit->handle_submission( 1, $data, $form );
+		$this->assertCount( 0, $explicit->subscriptions );
+
+		$_POST['data'] = 'work_address=ada%40example.com&_mc4wp_subscribe_fluent-forms%5B%5D=1';
+		$explicit->handle_submission( 1, $data, $form );
+		$this->assertCount( 1, $explicit->subscriptions );
+		$this->assertSame( 'ada@example.com', $explicit->subscriptions[0]['data']['EMAIL'] );
+		$this->assertSame( '', $explicit->subscriptions[0]['data']['FNAME'] );
+
+		SPMC4WP_FluentForms_Submission_Stub::$statuses = array( 2 => 'spam', 3 => 'unread' );
+		$_POST    = array();
+		$implicit = new TestableFluentFormsIntegration( 'fluent-forms', array( 'implicit' => 1 ) );
+		$implicit->handle_submission( 2, $data, $form );
+		$this->assertCount( 0, $implicit->subscriptions );
+		$implicit->handle_submission( 3, $data, $form );
+		$this->assertCount( 1, $implicit->subscriptions );
+
+		$this->assertCount( 1, $implicit->inject_conversational_checkbox( $form )->fields['fields'] );
 	}
 }

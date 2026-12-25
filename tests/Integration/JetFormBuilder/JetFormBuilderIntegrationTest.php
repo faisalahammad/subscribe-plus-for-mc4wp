@@ -31,6 +31,14 @@ abstract class MC4WP_Integration {
 		return array_merge( (array) $_GET, (array) $_POST );
 	}
 
+	public function get_checkbox_html(): string {
+		return empty( $this->options['implicit'] ) ? '<input type="checkbox" name="' . $this->checkbox_name . '" value="1">' : '';
+	}
+
+	public function get_label_text(): string {
+		return $this->options['label'];
+	}
+
 	protected function subscribe( array $data, $related_object_id = 0 ): bool {
 		unset( $data, $related_object_id );
 		return true;
@@ -94,7 +102,8 @@ if ( ! function_exists( 'esc_attr' ) ) {
 
 if ( ! function_exists( 'wp_kses_post' ) ) {
 	function wp_kses_post( string $value ): string {
-		return $value;
+		// Like WordPress, drop inputs and SVG.
+		return (string) preg_replace( '#</?(?:input|svg|path)\b[^>]*>#i', '', $value );
 	}
 }
 
@@ -290,5 +299,11 @@ final class JetFormBuilderIntegrationTest extends LegacyTestCase {
 		);
 
 		$this->assertCount( 1, $integration->subscriptions );
+	}
+
+	public function test_implicit_mode_renders_no_checkbox(): void {
+		$integration = new TestableJetFormBuilderIntegration( 'jetformbuilder', array( 'implicit' => 1 ) );
+
+		$this->assertSame( '', $integration->render_checkbox_before_end_form( '', (object) array( 'form_id' => 88 ) ) );
 	}
 }

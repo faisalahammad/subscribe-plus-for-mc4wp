@@ -46,7 +46,8 @@ class Integration extends \MC4WP_Integration {
 			return;
 		}
 
-		echo wp_kses_post( $this->get_checkbox_markup() );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every value is escaped in get_checkbox_markup(); wp_kses_post() would strip the input.
+		echo $this->get_checkbox_markup();
 	}
 
 	/**
@@ -157,8 +158,13 @@ class Integration extends \MC4WP_Integration {
 	 * @return string
 	 */
 	private function get_checkbox_markup(): string {
+		// Empty when the integration is implicit or the checkbox is filtered off.
+		if ( '' === $this->get_checkbox_html() ) {
+			return '';
+		}
+
 		$checked       = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
-		$label         = wp_kses_post( (string) $this->options['label'] );
+		$label         = wp_kses_post( (string) $this->get_label_text() );
 		$icon          = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"><path fill="currentColor" d="M20.285 2l-11.285 11.567-5.286-5.011-3.714 3.716 9 8.728 15-15.285z"></path></svg>';
 		$part_id       = 'checkbox_spmc4wp';
 		$part_dom_id   = 'happyforms-' . $part_id . '-part';

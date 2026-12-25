@@ -42,7 +42,7 @@ final class SubscriptionDataBuilderTest extends LegacyTestCase {
 		$this->assertSame( 'Hopper', $payload['LNAME'] );
 	}
 
-	public function test_falls_back_to_local_part_when_name_is_missing(): void {
+	public function test_leaves_name_empty_when_it_is_missing(): void {
 		$payload = SubscriptionDataBuilder::build(
 			array(
 				'user_email' => 'newsletter@example.com',
@@ -50,8 +50,8 @@ final class SubscriptionDataBuilderTest extends LegacyTestCase {
 		);
 
 		$this->assertSame( 'newsletter@example.com', $payload['EMAIL'] );
-		$this->assertSame( 'newsletter', $payload['NAME'] );
-		$this->assertSame( 'newsletter', $payload['FNAME'] );
+		$this->assertSame( '', $payload['NAME'] );
+		$this->assertSame( '', $payload['FNAME'] );
 		$this->assertSame( '', $payload['LNAME'] );
 	}
 }

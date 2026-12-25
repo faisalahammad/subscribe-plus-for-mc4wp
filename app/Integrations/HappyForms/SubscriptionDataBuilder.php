@@ -26,7 +26,7 @@ final class SubscriptionDataBuilder {
 		$name  = trim( implode( ' ', array_filter( $parts, 'strlen' ) ) );
 
 		if ( '' === $name ) {
-			$name  = self::resolve_name( $form, $submission, $email );
+			$name  = self::resolve_name( $form, $submission );
 			$parts = self::split_name( $name );
 		}
 
@@ -132,10 +132,9 @@ final class SubscriptionDataBuilder {
 	 *
 	 * @param array<string, mixed> $form       HappyForms form configuration.
 	 * @param array<string, mixed> $submission Validated HappyForms submission values.
-	 * @param string               $email      Resolved email.
 	 * @return string
 	 */
-	private static function resolve_name( array $form, array $submission, string $email ): string {
+	private static function resolve_name( array $form, array $submission ): string {
 		foreach ( $form['parts'] ?? array() as $part ) {
 			if ( ! is_array( $part ) ) {
 				continue;
@@ -161,11 +160,6 @@ final class SubscriptionDataBuilder {
 			if ( false !== strpos( $part_id, 'name' ) || false !== strpos( $label, 'name' ) ) {
 				return $value;
 			}
-		}
-
-		if ( '' !== $email ) {
-			$local_part = strtok( $email, '@' );
-			return false === $local_part ? '' : trim( (string) $local_part );
 		}
 
 		return '';
