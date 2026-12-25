@@ -18,7 +18,13 @@
 - Prefix: spmc4wp_
 - Namespace: SPMC4WP
 
+## Integration Direction
+- Form plugin: native field/block in its form builder, settings on the field
+- Non-form plugin: MC4WP checkbox, settings on MC4WP's Integrations screen
+- Full rule, exceptions and status: agent.md
+
 ## Important
 - Do not guess hooks; check /resources/plugins first
 - Run security check before building
 - No feature without tests
+- Stubbed tests are not enough: check the field renders and submits in a real WordPress with the target plugin

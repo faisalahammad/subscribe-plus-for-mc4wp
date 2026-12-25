@@ -5,31 +5,50 @@ Plugin: Subscribe Plus for MC4WP
 Base Plugin:
 - mailchimp-for-wordpress
 
-Integrations:
-- bit-form
-- divi
-- elementor
-- event-tickets
-- everest-forms
-- fluentform
-- formidable
-- forminator
-- happyforms
-- jetformbuilder
-- jetpack
-- kadence-blocks
-- metform
-- quillforms
-- sureforms
-- the-events-calendar
-- userfeedback-lite
-- wishlist-member-x
-- ws-form
+## Integration types (decides the design, check this first)
+
+**Form plugin** (has a form builder): register a native Mailchimp field or block in the builder.
+- The admin adds the field to the form. Never auto-add a checkbox to every form.
+- Label, Mailchimp list, double opt-in and pre-check are set on the field, not globally.
+- Reference: MC4WP's own `integrations/gravity-forms` and `integrations/wpforms`, and our `app/Integrations/WsForm/`.
+- Replace the old auto-added checkbox when the native field ships. Do not keep both.
+- Exception: if the free builder has no field API, auto-add a checkbox and say why in `docs/knowledge/<plugin>.md`.
+
+**Non-form plugin** (membership, tickets, community): render MC4WP's standard checkbox.
+- Reference: MC4WP's own `integrations/buddypress`, `integrations/memberpress` and `integrations/events-manager`.
+- Settings live on MC4WP's Integrations screen. Do not build a second settings page.
+
+Both types send data through `MC4WP_Integration::subscribe()`. It queues a background job, so anything the job needs must be in `$data`. Object state is gone when the job runs.
+
+Consent rules for every integration:
+- Do not subscribe spam, drafts or imported entries. An entry that only awaits payment may subscribe.
+- An implicit integration renders no field and subscribes every real submission.
+- Never build a name from the email address. Leave it empty.
+- Later syncs may update a current subscriber, never re-subscribe someone.
+
+## Integration status
+
+| Plugin | Type | Today | Target |
+|---|---|---|---|
+| ws-form | form | native field + action | done |
+| fluentform | form | auto checkbox | native field |
+| everest-forms | form | auto checkbox | native field |
+| formidable | form | auto checkbox | native field |
+| jetformbuilder | form | auto checkbox | native block |
+| happyforms | form | auto checkbox | native part |
+| forminator | form, no field API found | auto checkbox | done (exception) |
+| bit-form | form, no field API found | auto checkbox | done (exception) |
+| event-tickets | non-form | checkbox | done, paid gateways untested |
+| wishlist-member-x | non-form | checkbox | done, browser registration untested |
+
+Not built yet:
+- Form: sureforms, metform, quillforms, kadence-blocks, jetpack, elementor-pro, divi
+- Survey, low value: userfeedback-lite
+- Not needed: the-events-calendar (sign-ups go through event-tickets), elementor free (no form widget)
 
 Architecture:
 - Modular integrations
-- Toggle-based system
-- Gutenberg UI (@wordpress/components)
+- Enabled and configured through MC4WP's Integrations screen
 
 Paths:
 - External plugins: /resources/plugins/
