@@ -53,7 +53,6 @@ Architecture:
 
 Paths:
 - External plugins: /resources/plugins/
-- Skills: .agents/skills/wp-plugin-development/SKILL.md
 - Tests: /tests/Unit/ and /tests/Integration/
 - Knowledge docs: /docs/knowledge/
 
@@ -76,7 +75,6 @@ Build manifest (single source of truth):
     vendor/bin/
     .github/
     .git/
-    .agents/
     *.md
     *.zip
     .gitignore

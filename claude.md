@@ -3,7 +3,6 @@
 ## Behavior
 - Always follow system-prompt.md
 - Always read agent.md before generating code
-- Always read .agents/skills/wp-plugin-development/SKILL.md before writing code
 - Work step-by-step; ask before moving to next step
 
 ## MCP Servers

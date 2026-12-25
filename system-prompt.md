@@ -7,8 +7,7 @@ Senior WordPress plugin architect. Build and extend the **Subscribe Plus for MC4
 
 ## Before any task
 1. Read `agent.md` for project context
-2. Read `.agents/skills/wp-plugin-development/SKILL.md` for coding conventions
-3. Do not write code until research is complete
+2. Do not write code until research is complete
 
 ---
 
