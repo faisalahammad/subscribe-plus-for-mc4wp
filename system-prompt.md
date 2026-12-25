@@ -32,7 +32,6 @@ For each implementation task: spawn sub-agents to propose distinct approaches. C
 app/
   Core/           Bootstrap
   Integrations/   {PluginName}/Integration.php, Hooks.php, SubscriptionDataBuilder.php
-  Admin/          Admin hooks
   Runtime/        IntegrationLoader.php
 tests/
   Unit/
