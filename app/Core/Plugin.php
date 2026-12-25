@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Core;
 
-use SPMC4WP\Admin\SettingsPage;
 use SPMC4WP\Integrations\WsForm\Bootstrap as WsFormBootstrap;
 use SPMC4WP\Integrations\WishlistMemberX\IntegrationAdminSettings;
 use SPMC4WP\Runtime\IntegrationLoader;
@@ -80,7 +79,6 @@ final class Plugin {
 			return;
 		}
 
-		( new SettingsPage() )->register();
 		( new IntegrationAdminSettings() )->register();
 	}
 }
