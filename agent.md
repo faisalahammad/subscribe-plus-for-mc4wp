@@ -40,7 +40,7 @@ Consent rules for every integration:
 | forminator | form, no field API found | auto checkbox | done (exception) |
 | bit-form | form, no field API found | auto checkbox | done (exception) |
 | event-tickets | non-form | checkbox | done, paid gateways untested |
-| wishlist-member-x | non-form | checkbox | done, browser registration untested |
+| wishlist-member-x | non-form | checkbox | done, existing-account registration and email confirmation untested |
 
 Not built yet:
 - Form: sureforms, metform, quillforms, kadence-blocks, jetpack, elementor-pro, divi

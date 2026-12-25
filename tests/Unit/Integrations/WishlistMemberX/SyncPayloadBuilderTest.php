@@ -41,12 +41,22 @@ final class SyncPayloadBuilderTest extends LegacyTestCase {
 				'wlm-event-cancelled',
 				'wlm-status-cancelled',
 				'wlm-level-101',
-				'wlm-level-205',
 				'wlm-level-gold-access',
-				'wlm-level-vip-coaching',
 				'wlm-inactive-205',
 			),
 			$payload['TAGS']
+		);
+	}
+
+	public function test_only_outdated_automatic_tags_are_stale(): void {
+		$current = array( 'wlm-event-added', 'wlm-status-added', 'wlm-level-101', 'wlm-level-gold-access', 'vip' );
+
+		$this->assertSame(
+			array( 'wlm-event-registered', 'wlm-level-205', 'wlm-level-U-9', 'wlm-inactive-101' ),
+			SyncPayloadBuilder::find_stale_tags(
+				array( 'vip', 'newsletter', 'wlm-friends', 'wlm-event-added', 'wlm-event-registered', 'wlm-level-101', 'wlm-level-205', 'wlm-level-U-9', 'wlm-inactive-101', 'wlm-inactive-205' ),
+				$current
+			)
 		);
 	}
 }

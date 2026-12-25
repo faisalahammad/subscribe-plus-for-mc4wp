@@ -50,6 +50,31 @@ final class SyncPayloadBuilder {
 	}
 
 	/**
+	 * Find automatic tags on a Mailchimp member that no longer match the current state.
+	 *
+	 * A "wlm-inactive-{id}" tag stays until that level is active again.
+	 *
+	 * @param array<int, string> $member_tags  Tag names on the Mailchimp member.
+	 * @param array<int, string> $current_tags Tags that describe the current state.
+	 * @return array<int, string>
+	 */
+	public static function find_stale_tags( array $member_tags, array $current_tags ): array {
+		$stale = array();
+
+		foreach ( array_diff( $member_tags, $current_tags ) as $tag ) {
+			if ( 1 !== preg_match( '/^wlm-(event|status|level|inactive)-(.+)$/', $tag, $matches ) ) {
+				continue;
+			}
+
+			if ( 'inactive' !== $matches[1] || in_array( 'wlm-level-' . $matches[2], $current_tags, true ) ) {
+				$stale[] = $tag;
+			}
+		}
+
+		return array_values( array_unique( $stale ) );
+	}
+
+	/**
 	 * Build the display name value.
 	 *
 	 * @param object $user User-like object.
@@ -85,11 +110,13 @@ final class SyncPayloadBuilder {
 			'wlm-status-' . self::slugify( $event ),
 		);
 
-		foreach ( $level_ids as $level_id ) {
+		$active_levels = array_diff( $level_ids, $inactive_levels );
+
+		foreach ( $active_levels as $level_id ) {
 			$tags[] = 'wlm-level-' . $level_id;
 		}
 
-		foreach ( $level_ids as $level_id ) {
+		foreach ( $active_levels as $level_id ) {
 			if ( isset( $level_names[ $level_id ] ) ) {
 				$tags[] = 'wlm-level-' . self::slugify( $level_names[ $level_id ] );
 			}
