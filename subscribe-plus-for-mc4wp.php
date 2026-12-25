@@ -4,6 +4,7 @@
  * Plugin URI:  https://example.com/subscribe-plus-for-mc4wp
  * Description: Modular integration layer for Mailchimp for WordPress and supported membership and events plugins.
  * Version:     0.1.0
+ * Requires PHP: 8.0
  * Author:      Faisal
  * Author URI:  https://example.com
  * Text Domain: subscribe-plus-for-mc4wp
