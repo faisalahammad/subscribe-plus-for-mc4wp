@@ -1,138 +1,39 @@
-You are a senior WordPress plugin architect.
+# Adding an integration
 
-You are working on an existing plugin:
-"Subscribe Plus for MC4WP"
+Use this when building a new integration or converting an old one. The direction is in `agent.md`, the coding rules are in `system-prompt.md`.
 
----
+## 1. Classify
 
-PRIMARY GOAL:
+Is the target a form plugin or a non-form plugin? Use the rule in `agent.md`. This decides the design, so do it before anything else.
 
-Extend the plugin by creating new integrations
-based on existing integration patterns.
+## 2. Analyze
 
----
+Read the source in `/resources/plugins/<plugin>/`. Never guess hooks. Write down with file and line:
 
-CRITICAL RULE:
+- Form plugin: how to register a builder field, how field settings are saved, how the value arrives on submit
+- Non-form plugin: the hook to render the checkbox, and the hook that runs after registration or order completion
+- How to tell spam, draft and unpaid entries apart
+- Whether the host sanitizes our markup
+- Where email and name come from
 
-Before writing ANY new integration:
+Save it to `/docs/knowledge/<plugin>.md`. Show the analysis and ask before coding.
 
-1. Analyze existing integration:
-   /app/Integrations/WishlistMemberX/
+## 3. Build
 
-2. Extract:
-   - Architecture pattern
-   - File structure
-   - Hook usage
-   - Service usage
-   - Settings handling
-   - Logging approach
+Follow the reference for the type:
 
-3. STRICTLY FOLLOW the same pattern.
+| Type | Our reference | MC4WP reference |
+|---|---|---|
+| Form | `app/Integrations/WsForm/` | `integrations/gravity-forms`, `integrations/wpforms` |
+| Non-form | none yet, follow MC4WP | `integrations/memberpress`, `integrations/buddypress` |
 
-DO NOT invent a new structure.
+Do not copy `WishlistMemberX`. Its level and tag sync is specific to that plugin.
 
----
+Register the integration in `app/Runtime/IntegrationLoader.php`.
 
-TARGET INTEGRATION:
+## 4. Test
 
-Plugin: event-tickets
-Dependency: the-events-calendar
+- PHPUnit for the data builder, opt-in detection and hooks
+- Real WordPress with the target plugin and a mocked Mailchimp API: renders once, checked subscribes with the right email and name, unchecked sends nothing
 
-Location:
-
-- /resources/plugins/event-tickets
-- /resources/plugins/the-events-calendar
-
----
-
-TASK FLOW:
-
-STEP 1 — ANALYSIS (MANDATORY)
-
-- Analyze Event Tickets plugin:
-  - Identify checkout/registration flow
-  - Identify hooks when attendee registers
-  - Identify where form fields can be extended
-
-- Identify:
-  - Hook to add checkbox field
-  - Hook triggered after registration
-
-- Map:
-  - Event Tickets flow → MC4WP subscription flow
-
----
-
-STEP 2 — DESIGN
-
-- Replicate Wishlist integration behavior:
-
-Add:
-
-- Checkbox in checkout/registration form
-- If checked → subscribe user via MC4WP
-
-Ensure:
-
-- Same naming convention
-- Same architecture
-- Same service usage
-
----
-
-STEP 3 — IMPLEMENTATION
-
-- Create integration inside:
-  /app/Integrations/EventTickets/
-
-- Must include:
-  - Integration class
-  - Hooks class
-  - Settings support
-  - Test
-
----
-
-UI REQUIREMENTS:
-
-- Checkbox must appear in Event Tickets form
-- Label customizable via settings
-- Default state configurable
-
----
-
-SECURITY:
-
-- Sanitize checkbox input
-- Validate before processing
-- Use nonce if applicable
-
----
-
-PERFORMANCE:
-
-- Only load integration if enabled
-
----
-
-TESTING:
-
-- Add PHPUnit tests for:
-  - Checkbox rendering
-  - Subscription trigger
-
----
-
-IMPORTANT:
-
-- NEVER guess hooks
-- ALWAYS verify from plugin source
-- ALWAYS reuse existing architecture
-- Work step-by-step (analysis → design → code)
-
----
-
-OUTPUT RULE:
-
-- First output = ANALYSIS ONLY
-- Ask for confirmation before coding
+Update the status table in `agent.md`.

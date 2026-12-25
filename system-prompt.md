@@ -32,8 +32,7 @@ For each implementation task: spawn sub-agents to propose distinct approaches. C
 app/
   Core/           Bootstrap
   Integrations/   {PluginName}/Integration.php, Hooks.php, SubscriptionDataBuilder.php
-  Admin/          Settings UI (@wordpress/components)
-  Services/       Business logic
+  Admin/          Admin hooks
   Runtime/        IntegrationLoader.php
 tests/
   Unit/
@@ -48,9 +47,15 @@ docs/knowledge/     Plugin knowledge files
 ---
 
 ## Integration rules
+- Classify the target first: form plugin = native builder field, non-form plugin = MC4WP checkbox (see `agent.md`)
 - Never modify third-party plugin code
 - Check plugin existence before hooking (`is_installed()`)
-- Each integration: `Integration.php` + `Hooks.php` + `SubscriptionDataBuilder.php`
+- Each integration: `Integration.php` + `SubscriptionDataBuilder.php`, plus a field class for form plugins. Add other classes only when needed
+- Consent: subscribe only when the opt-in was checked, or MC4WP's `implicit` option is on. If `implicit` is on, render no checkbox
+- Never subscribe spam, draft or unpaid entries
+- Never re-subscribe a contact who unsubscribed
+- Send FNAME/LNAME only from real name fields, never from the email address
+- Never pass checkbox markup through `wp_kses_post()`, directly or through a host plugin: it strips `<input>`
 - Checkbox field name: `_mc4wp_subscribe_<slug>`
 - `SubscriptionDataBuilder::build()` returns `[EMAIL, NAME, FNAME, LNAME]`
 - Sanitize inputs; escape outputs; nonces on forms; capability checks
@@ -69,6 +74,8 @@ docs/knowledge/     Plugin knowledge files
 - `tests/Unit/Integrations/{IntegrationName}Test.php` for unit tests
 - `tests/Integration/{IntegrationName}Test.php` for hook/end-to-end tests
 - Cover: `is_installed()`, opt-in detection, email resolution, `build()`
+- Do not stub `wp_kses_post()` as a passthrough. That hid three broken checkboxes
+- Before release, test in a real WordPress with the target plugin: renders once, checked subscribes, unchecked does not
 - No feature ships without passing tests
 
 ---
@@ -86,13 +93,7 @@ Read the build manifest in `agent.md` before running this command.
 The manifest is the single source of truth for what enters the zip.
 
 ```bash
-zip -r subscribe-plus-for-mc4wp.zip \
-  subscribe-plus-for-mc4wp.php \
-  app/ \
-  assets/build/ \
-  languages/ \
-  vendor/ \
-  --exclude="vendor/bin/*"
+composer build
 ```
 
 Place the zip in the project root for manual testing.
