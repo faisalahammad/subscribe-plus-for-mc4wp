@@ -67,6 +67,6 @@ final class WishlistMemberXTagSettingsRendererTest extends LegacyTestCase {
 		$this->assertStringContainsString( 'mc4wp_integrations[wishlist-member-x][custom_tags]', $html );
 		$this->assertStringContainsString( 'Use custom tags only', $html );
 		$this->assertStringContainsString( 'vip, customer', $html );
-		$this->assertStringContainsString( "selected.value === 'custom'", $html );
+		$this->assertStringContainsString( "selected.value !== 'none'", $html );
 	}
 }

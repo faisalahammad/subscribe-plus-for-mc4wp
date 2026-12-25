@@ -44,6 +44,10 @@ abstract class MC4WP_Integration {
 	}
 
 	public function get_checkbox_html(): string {
+		if ( ! empty( $this->options['implicit'] ) ) {
+			return '';
+		}
+
 		$checked = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
 		$wrapper = ! empty( $this->options['wrap_p'] ) ? 'p' : 'span';
 
@@ -56,6 +60,10 @@ abstract class MC4WP_Integration {
 
 	public function output_checkbox(): void {
 		echo $this->get_checkbox_html();
+	}
+
+	public function get_label_text(): string {
+		return $this->options['label'];
 	}
 
 	protected function subscribe( array $data, $related_object_id = 0 ): bool {
@@ -159,5 +167,21 @@ final class EverestFormsIntegrationTest extends LegacyTestCase {
 		);
 
 		$this->assertCount( 1, $integration->subscriptions );
+	}
+
+	public function test_spam_is_skipped_and_array_values_are_ignored(): void {
+		$integration = new TestableEverestFormsIntegration( 'everest-forms', array( 'implicit' => 1 ) );
+		$fields      = array(
+			1 => array( 'type' => 'checkbox', 'meta_key' => 'choices', 'name' => 'Choices', 'value' => array( 'a', 'b' ) ),
+			2 => array( 'type' => 'email', 'meta_key' => 'email', 'name' => 'Email', 'value' => 'ada@example.com' ),
+		);
+
+		$integration->handle_submission( $fields, array( 'evf_spam_status' => 'spam' ), array(), 1 );
+		$this->assertCount( 0, $integration->subscriptions );
+
+		$integration->handle_submission( $fields, array(), array(), 2 );
+		$this->assertCount( 1, $integration->subscriptions );
+		$this->assertSame( 'ada@example.com', $integration->subscriptions[0]['data']['EMAIL'] );
+		$this->assertSame( '', $integration->subscriptions[0]['data']['FNAME'] );
 	}
 }

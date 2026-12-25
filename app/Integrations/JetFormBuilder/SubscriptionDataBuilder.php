@@ -25,7 +25,7 @@ final class SubscriptionDataBuilder {
 		$name  = trim( implode( ' ', array_filter( $parts, 'strlen' ) ) );
 
 		if ( '' === $name ) {
-			$name  = self::resolve_name( $request, $email );
+			$name  = self::resolve_name( $request );
 			$parts = self::split_name( $name );
 		}
 
@@ -117,10 +117,9 @@ final class SubscriptionDataBuilder {
 	 * Resolve a display name when explicit first/last fields are absent.
 	 *
 	 * @param array<string, mixed> $request Parsed request payload.
-	 * @param string               $email   Resolved email value.
 	 * @return string
 	 */
-	private static function resolve_name( array $request, string $email ): string {
+	private static function resolve_name( array $request ): string {
 		foreach ( $request as $key => $value ) {
 			$key        = strtolower( (string) $key );
 			$normalized = self::normalize_scalar( $value );
@@ -136,10 +135,6 @@ final class SubscriptionDataBuilder {
 			if ( false !== strpos( $key, 'full_name' ) || false !== strpos( $key, 'fullname' ) || false !== strpos( $key, 'name' ) ) {
 				return $normalized;
 			}
-		}
-
-		if ( false !== strpos( $email, '@' ) ) {
-			return (string) strstr( $email, '@', true );
 		}
 
 		return '';

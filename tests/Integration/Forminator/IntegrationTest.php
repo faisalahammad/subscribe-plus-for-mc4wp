@@ -31,6 +31,14 @@ abstract class MC4WP_Integration {
 		return array_merge( (array) $_GET, (array) $_POST );
 	}
 
+	public function get_checkbox_html(): string {
+		return empty( $this->options['implicit'] ) ? '<input type="checkbox" name="' . $this->checkbox_name . '" value="1">' : '';
+	}
+
+	public function get_label_text(): string {
+		return $this->options['label'];
+	}
+
 	protected function subscribe( array $data, $related_object_id = 0 ): bool {
 		unset( $data, $related_object_id );
 		return true;
@@ -85,7 +93,8 @@ if ( ! function_exists( 'esc_attr' ) ) {
 
 if ( ! function_exists( 'wp_kses_post' ) ) {
 	function wp_kses_post( string $value ): string {
-		return $value;
+		// Like WordPress, drop inputs and SVG.
+		return (string) preg_replace( '#</?(?:input|svg|path)\b[^>]*>#i', '', $value );
 	}
 }
 
@@ -153,8 +162,11 @@ final class ForminatorIntegrationTest extends LegacyTestCase {
 		$modified = $integration->inject_checkbox_wrapper( $wrappers, 42 );
 		$this->assertCount( 2, $modified );
 		$this->assertSame( 'wrapper-spmc4wp-forminator-42', $modified[1]['wrapper_id'] );
-		$this->assertStringContainsString( '_mc4wp_subscribe_forminator', $modified[1]['fields'][0]['variations'] );
-		$this->assertStringContainsString( 'forminator-checkbox', $modified[1]['fields'][0]['variations'] );
+
+		// Forminator filters HTML fields with wp_kses_post() before the markup filter runs.
+		$rendered = $integration->replace_checkbox_placeholder( '<form>' . wp_kses_post( $modified[1]['fields'][0]['variations'] ) . '</form>' );
+		$this->assertStringContainsString( '<input type="checkbox" name="_mc4wp_subscribe_forminator"', $rendered );
+		$this->assertStringContainsString( 'forminator-checkbox', $rendered );
 
 		\Forminator_Base_Form_Model::$model = $this->make_form_instance(
 			array(
@@ -183,8 +195,8 @@ final class ForminatorIntegrationTest extends LegacyTestCase {
 				array(
 					'name'  => 'name-1',
 					'value' => array(
-						'first_name' => 'Ada',
-						'last_name'  => 'Lovelace',
+						'first-name' => 'Ada',
+						'last-name'  => 'Lovelace',
 					),
 				),
 				array(
@@ -246,6 +258,35 @@ final class ForminatorIntegrationTest extends LegacyTestCase {
 			)
 		);
 		$this->assertCount( 1, $integration->subscriptions );
+	}
+
+	public function test_only_submitted_entries_subscribe(): void {
+		\Forminator_Base_Form_Model::$model = $this->make_form_instance( array() );
+
+		$integration = new TestableForminatorIntegration( 'forminator', array( 'implicit' => 1 ) );
+		$data        = array(
+			array(
+				'name'  => 'email-1',
+				'value' => 'ada@example.com',
+			),
+		);
+
+		foreach ( array( 'spam', 'draft', 'abandoned' ) as $status ) {
+			$integration->handle_submission( (object) array( 'entry_id' => 1, 'status' => $status ), 42, $data );
+		}
+		$integration->handle_submission( (object) array( 'entry_id' => 1, 'status' => 'active', 'is_spam' => 1 ), 42, $data );
+		$this->assertCount( 0, $integration->subscriptions );
+
+		$integration->handle_submission( (object) array( 'entry_id' => 1, 'status' => 'active' ), 42, $data );
+		$integration->handle_submission( (object) array( 'entry_id' => 2, 'status' => 'pending' ), 42, $data );
+		$this->assertCount( 2, $integration->subscriptions );
+		$this->assertSame( '', $integration->subscriptions[0]['data']['FNAME'] );
+	}
+
+	public function test_implicit_mode_adds_no_field(): void {
+		$integration = new TestableForminatorIntegration( 'forminator', array( 'implicit' => 1 ) );
+
+		$this->assertSame( array(), $integration->inject_checkbox_wrapper( array(), 42 ) );
 	}
 
 	private function make_form_instance( array $fields ): object {

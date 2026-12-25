@@ -28,7 +28,7 @@ final class SubscriptionDataBuilder {
 		$name  = trim( implode( ' ', array_filter( $parts, 'strlen' ) ) );
 
 		if ( '' === $name ) {
-			$name  = self::resolve_name( $form_fields, $email );
+			$name  = self::resolve_name( $form_fields );
 			$parts = self::split_name( $name );
 		}
 
@@ -52,20 +52,32 @@ final class SubscriptionDataBuilder {
 				continue;
 			}
 
-			$value = trim( (string) ( $field['value'] ?? '' ) );
+			$value = self::get_field_value( $field );
 			if ( '' !== $value ) {
 				return $value;
 			}
 		}
 
 		foreach ( $form_fields as $field ) {
-			$value = trim( (string) ( $field['value'] ?? '' ) );
+			$value = self::get_field_value( $field );
 			if ( '' !== $value && is_email( $value ) ) {
 				return $value;
 			}
 		}
 
 		return '';
+	}
+
+	/**
+	 * Read a field value, ignoring the arrays checkbox-like fields submit.
+	 *
+	 * @param array<string, mixed> $field Normalized Everest form field.
+	 * @return string
+	 */
+	private static function get_field_value( array $field ): string {
+		$value = $field['value'] ?? '';
+
+		return is_scalar( $value ) ? trim( (string) $value ) : '';
 	}
 
 	/**
@@ -81,7 +93,7 @@ final class SubscriptionDataBuilder {
 		foreach ( $form_fields as $field ) {
 			$type     = (string) ( $field['type'] ?? '' );
 			$meta_key = strtolower( trim( (string) ( $field['meta_key'] ?? '' ) ) );
-			$value    = trim( (string) ( $field['value'] ?? '' ) );
+			$value    = self::get_field_value( $field );
 
 			if ( '' === $value ) {
 				continue;
@@ -107,15 +119,14 @@ final class SubscriptionDataBuilder {
 	 * Resolve a display name from text-like fields when explicit name parts are absent.
 	 *
 	 * @param array<int|string, array<string, mixed>> $form_fields Normalized Everest form fields.
-	 * @param string                                  $email       Resolved email address.
 	 * @return string
 	 */
-	private static function resolve_name( array $form_fields, string $email ): string {
+	private static function resolve_name( array $form_fields ): string {
 		foreach ( $form_fields as $field ) {
 			$type     = (string) ( $field['type'] ?? '' );
 			$meta_key = strtolower( trim( (string) ( $field['meta_key'] ?? '' ) ) );
 			$name     = strtolower( trim( (string) ( $field['name'] ?? '' ) ) );
-			$value    = trim( (string) ( $field['value'] ?? '' ) );
+			$value    = self::get_field_value( $field );
 
 			if ( '' === $value ) {
 				continue;
@@ -130,10 +141,6 @@ final class SubscriptionDataBuilder {
 					return $value;
 				}
 			}
-		}
-
-		if ( false !== strpos( $email, '@' ) ) {
-			return (string) strstr( $email, '@', true );
 		}
 
 		return '';

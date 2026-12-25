@@ -14,6 +14,11 @@ namespace SPMC4WP\Integrations\Forminator;
  */
 class Integration extends \MC4WP_Integration {
 	/**
+	 * Marks where the checkbox goes; Forminator strips inputs from HTML fields, but keeps this.
+	 */
+	private const CHECKBOX_PLACEHOLDER = '<span class="spmc4wp-forminator-placeholder"></span>';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $slug    Integration slug.
@@ -44,14 +49,21 @@ class Integration extends \MC4WP_Integration {
 	 * intentionally read back from the accepted request, not Forminator's saved
 	 * field map.
 	 *
+	 * Forminator runs HTML fields through wp_kses_post(), which removes inputs, so
+	 * the field only holds a placeholder. replace_checkbox_placeholder() swaps in
+	 * the real markup once the fields are rendered.
+	 *
 	 * @param array<int, array<string, mixed>> $wrappers Existing wrapper data.
 	 * @param int|string                       $form_id  Forminator form ID.
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function inject_checkbox_wrapper( array $wrappers, $form_id ): array {
-		$form_id       = sanitize_html_class( (string) $form_id );
-		$wrapper_id    = 'wrapper-spmc4wp-forminator-' . $form_id;
-		$checkbox_html = $this->get_forminator_checkbox_markup();
+		if ( '' === $this->get_forminator_checkbox_markup() ) {
+			return $wrappers;
+		}
+
+		$form_id    = sanitize_html_class( (string) $form_id );
+		$wrapper_id = 'wrapper-spmc4wp-forminator-' . $form_id;
 
 		foreach ( $wrappers as $wrapper ) {
 			if ( ( $wrapper['wrapper_id'] ?? '' ) === $wrapper_id ) {
@@ -66,7 +78,7 @@ class Integration extends \MC4WP_Integration {
 					'element_id'   => 'html-spmc4wp-forminator-' . $form_id,
 					'type'         => 'html',
 					'field_label'  => '',
-					'variations'   => $checkbox_html,
+					'variations'   => self::CHECKBOX_PLACEHOLDER,
 					'cols'         => 12,
 					'wrapper_id'   => $wrapper_id . '-field',
 					'custom-class' => 'spmc4wp-forminator-wrapper',
@@ -78,6 +90,20 @@ class Integration extends \MC4WP_Integration {
 	}
 
 	/**
+	 * Swap the placeholder for the checkbox in the rendered fields markup.
+	 *
+	 * @param mixed $html Rendered Forminator fields markup.
+	 * @return mixed
+	 */
+	public function replace_checkbox_placeholder( $html ) {
+		if ( ! is_string( $html ) ) {
+			return $html;
+		}
+
+		return str_replace( self::CHECKBOX_PLACEHOLDER, $this->get_forminator_checkbox_markup(), $html );
+	}
+
+	/**
 	 * Subscribe a Forminator submission when the visitor opted in.
 	 *
 	 * @param object                           $entry            Saved Forminator entry model.
@@ -86,6 +112,11 @@ class Integration extends \MC4WP_Integration {
 	 * @return void
 	 */
 	public function handle_submission( object $entry, $form_id, array $field_data_array ): void {
+		// Spam, draft and abandoned entries run through the same hook. A pending entry was submitted and only awaits payment.
+		if ( ! empty( $entry->is_spam ) || ! in_array( $entry->status ?? 'active', array( 'active', 'pending' ), true ) ) {
+			return;
+		}
+
 		if ( ! $this->submission_opted_in() ) {
 			return;
 		}
@@ -192,8 +223,13 @@ class Integration extends \MC4WP_Integration {
 	 * @return string
 	 */
 	private function get_forminator_checkbox_markup(): string {
+		// Empty when the integration is implicit or the checkbox is filtered off.
+		if ( '' === $this->get_checkbox_html() ) {
+			return '';
+		}
+
 		$checked = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
-		$label   = wp_kses_post( (string) $this->options['label'] );
+		$label   = wp_kses_post( (string) $this->get_label_text() );
 
 		return sprintf(
 			'<div class="forminator-field spmc4wp-forminator-checkbox"><input type="hidden" name="%1$s" value="0" /><div class="forminator-checkbox__wrapper"><label class="forminator-checkbox"><input type="checkbox" name="%1$s" value="1" class="forminator-checkbox--input"%2$s /><span class="forminator-checkbox-box" aria-hidden="true"></span><span class="forminator-checkbox-label">%3$s</span></label></div></div>',

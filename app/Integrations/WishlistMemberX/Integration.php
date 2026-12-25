@@ -19,6 +19,16 @@ final class Integration extends \MC4WP_User_Integration {
 	private const CONSENT_META_KEY = '_spmc4wp_wishlist_member_x_optin';
 
 	/**
+	 * Job data key holding the tags to apply.
+	 */
+	private const JOB_TAGS_KEY = '_spmc4wp_tags';
+
+	/**
+	 * Job data key marking a lifecycle sync, which may only update current subscribers.
+	 */
+	private const JOB_SYNC_KEY = '_spmc4wp_sync';
+
+	/**
 	 * Sync data service.
 	 *
 	 * @var SyncService
@@ -31,6 +41,13 @@ final class Integration extends \MC4WP_User_Integration {
 	 * @var array<string, mixed>
 	 */
 	private array $sync_context = array();
+
+	/**
+	 * Tags for the background job being processed.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $job_tags = array();
 
 	/**
 	 * Constructor.
@@ -78,7 +95,7 @@ final class Integration extends \MC4WP_User_Integration {
 		add_action( 'wishlistmember_unexpire_user_levels', array( $this, 'sync_unexpired_levels' ), 20, 2 );
 
 		add_filter( 'mc4wp_integration_' . $this->slug . '_data', array( $this, 'filter_integration_data' ), 10, 2 );
-		add_filter( 'mc4wp_integration_' . $this->slug . '_subscriber_data', array( $this, 'filter_subscriber_data' ), 10, 2 );
+		add_filter( 'mc4wp_integration_' . $this->slug . '_subscriber_data', array( $this, 'filter_subscriber_data' ), 10, 1 );
 	}
 
 	/**
@@ -258,34 +275,55 @@ final class Integration extends \MC4WP_User_Integration {
 			return (array) $data;
 		}
 
+		// Mailchimp is called from a background job, so whatever it needs has to travel with the data.
+		$context[ self::JOB_TAGS_KEY ] = TagSettings::resolve_tags( $this->options, (array) ( $context['TAGS'] ?? array() ) );
+		$context[ self::JOB_SYNC_KEY ] = 'registered' !== ( $context['WLMEVENT'] ?? '' );
 		unset( $context['TAGS'] );
 
 		return array_merge( (array) $data, $context );
 	}
 
 	/**
+	 * Process the background job with its own tags, and never re-subscribe on a lifecycle sync.
+	 *
+	 * @param array<string, mixed> $args Job arguments from MC4WP_Integration::subscribe().
+	 * @return bool
+	 */
+	public function process_background_subscribe( array $args ) {
+		$data    = (array) $args['data'];
+		$tags    = (array) ( $data[ self::JOB_TAGS_KEY ] ?? array() );
+		$is_sync = ! empty( $data[ self::JOB_SYNC_KEY ] );
+
+		unset( $data[ self::JOB_TAGS_KEY ], $data[ self::JOB_SYNC_KEY ] );
+		$args['data'] = $data;
+
+		if ( $is_sync ) {
+			$args['list_ids'] = $this->filter_subscribed_lists( (array) $args['list_ids'], (string) ( $data['EMAIL'] ?? '' ) );
+
+			if ( array() === $args['list_ids'] ) {
+				return false;
+			}
+		}
+
+		$this->job_tags = $tags;
+
+		try {
+			return (bool) parent::process_background_subscribe( $args );
+		} finally {
+			$this->job_tags = array();
+		}
+	}
+
+	/**
 	 * Add Wishlist Member tags to the final Mailchimp subscriber payload.
 	 *
-	 * @param \MC4WP_MailChimp_Subscriber $subscriber        Subscriber payload.
-	 * @param int                         $related_object_id Related user ID.
+	 * @param \MC4WP_MailChimp_Subscriber $subscriber Subscriber payload.
 	 * @return \MC4WP_MailChimp_Subscriber
 	 */
-	public function filter_subscriber_data( \MC4WP_MailChimp_Subscriber $subscriber, $related_object_id ): \MC4WP_MailChimp_Subscriber {
-		$context = $this->get_context_for_user( (int) $related_object_id );
-		if ( array() === $context ) {
-			return $subscriber;
+	public function filter_subscriber_data( \MC4WP_MailChimp_Subscriber $subscriber ): \MC4WP_MailChimp_Subscriber {
+		if ( array() !== $this->job_tags ) {
+			$subscriber->tags = array_values( array_unique( array_merge( (array) $subscriber->tags, $this->job_tags ) ) );
 		}
-
-		$resolved_tags = TagSettings::resolve_tags(
-			$this->options,
-			(array) ( $context['TAGS'] ?? array() )
-		);
-
-		if ( array() === $resolved_tags ) {
-			return $subscriber;
-		}
-
-		$subscriber->tags = array_values( array_unique( array_merge( (array) $subscriber->tags, $resolved_tags ) ) );
 
 		return $subscriber;
 	}
@@ -370,6 +408,35 @@ final class Integration extends \MC4WP_User_Integration {
 		}
 
 		return (array) $this->sync_context['payload'];
+	}
+
+	/**
+	 * Keep only the lists the address is currently subscribed to.
+	 *
+	 * When Mailchimp cannot tell, the list is skipped rather than risk re-subscribing someone.
+	 *
+	 * @param array<int, string> $list_ids Mailchimp list IDs.
+	 * @param string             $email    Subscriber email address.
+	 * @return array<int, string>
+	 */
+	private function filter_subscribed_lists( array $list_ids, string $email ): array {
+		$subscribed = array();
+
+		foreach ( $list_ids as $list_id ) {
+			try {
+				$member = $this->get_api()->get_list_member( $list_id, $email );
+
+				if ( 'subscribed' === ( $member->status ?? '' ) ) {
+					$subscribed[] = $list_id;
+				}
+			} catch ( \MC4WP_API_Resource_Not_Found_Exception $e ) {
+				continue;
+			} catch ( \MC4WP_API_Exception $e ) {
+				$this->get_log()->error( sprintf( '%s > Membership sync skipped, Mailchimp API error: %s', $this->name, $e->getMessage() ) );
+			}
+		}
+
+		return $subscribed;
 	}
 
 	/**

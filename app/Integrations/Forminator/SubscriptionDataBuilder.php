@@ -28,7 +28,7 @@ final class SubscriptionDataBuilder {
 		$name      = trim( implode( ' ', array_filter( $parts, 'strlen' ) ) );
 
 		if ( '' === $name ) {
-			$name  = self::resolve_name( $meta_map, $field_map, $email );
+			$name  = self::resolve_name( $meta_map, $field_map );
 			$parts = self::split_name( $name );
 		}
 
@@ -178,8 +178,8 @@ final class SubscriptionDataBuilder {
 			$value = $field_map[ $element_id ] ?? '';
 
 			if ( 'name' === $field['type'] && is_array( $value ) ) {
-				$first_name = self::normalize_scalar( $value['first_name'] ?? $value['first'] ?? $value['given'] ?? '' );
-				$last_name  = self::normalize_scalar( $value['last_name'] ?? $value['last'] ?? $value['family'] ?? '' );
+				$first_name = self::normalize_scalar( $value['first-name'] ?? $value['first_name'] ?? $value['first'] ?? $value['given'] ?? '' );
+				$last_name  = self::normalize_scalar( $value['last-name'] ?? $value['last_name'] ?? $value['last'] ?? $value['family'] ?? '' );
 
 				if ( '' !== $first_name || '' !== $last_name ) {
 					return array(
@@ -220,10 +220,9 @@ final class SubscriptionDataBuilder {
 	 *
 	 * @param array<string, array<string, string>> $meta_map  Field metadata.
 	 * @param array<string, mixed>                 $field_map Saved field values.
-	 * @param string                               $email     Resolved email.
 	 * @return string
 	 */
-	private static function resolve_name( array $meta_map, array $field_map, string $email ): string {
+	private static function resolve_name( array $meta_map, array $field_map ): string {
 		foreach ( $meta_map as $element_id => $field ) {
 			$value = $field_map[ $element_id ] ?? '';
 
@@ -264,10 +263,6 @@ final class SubscriptionDataBuilder {
 
 		if ( '' !== $fallback ) {
 			return $fallback;
-		}
-
-		if ( false !== strpos( $email, '@' ) ) {
-			return (string) strstr( $email, '@', true );
 		}
 
 		return '';

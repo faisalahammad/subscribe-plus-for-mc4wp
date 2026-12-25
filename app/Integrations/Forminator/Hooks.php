@@ -36,6 +36,7 @@ final class Hooks {
 	 */
 	public function register(): void {
 		add_filter( 'forminator_cform_render_fields', array( $this->integration, 'inject_checkbox_wrapper' ), 20, 2 );
+		add_filter( 'forminator_render_fields_markup', array( $this->integration, 'replace_checkbox_placeholder' ), 20, 1 );
 		add_action( 'forminator_custom_form_submit_before_set_fields', array( $this->integration, 'handle_submission' ), 20, 3 );
 	}
 }

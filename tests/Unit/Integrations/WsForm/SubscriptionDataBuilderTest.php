@@ -110,8 +110,8 @@ final class WsFormSubscriptionDataBuilderTest extends LegacyTestCase {
 
 		$email_only_payload = SubscriptionDataBuilder::build( $email_only_submit );
 		$this->assertSame( 'sam@example.com', $email_only_payload['EMAIL'] );
-		$this->assertSame( 'sam', $email_only_payload['NAME'] );
-		$this->assertSame( 'sam', $email_only_payload['FNAME'] );
+		$this->assertSame( '', $email_only_payload['NAME'] );
+		$this->assertSame( '', $email_only_payload['FNAME'] );
 		$this->assertSame( '', $email_only_payload['LNAME'] );
 
 		$empty_payload = SubscriptionDataBuilder::build(

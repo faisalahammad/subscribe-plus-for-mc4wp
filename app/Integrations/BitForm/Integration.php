@@ -14,6 +14,18 @@ namespace SPMC4WP\Integrations\BitForm;
  */
 class Integration extends \MC4WP_Integration {
 	/**
+	 * Marks where the checkbox goes; Bit Form strips inputs from helper text, but keeps this.
+	 */
+	private const CHECKBOX_PLACEHOLDER = '<span class="spmc4wp-bitform-placeholder"></span>';
+
+	/**
+	 * Submitted values of the draft being saved in this request, keyed by entry ID.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	private array $draft_values = array();
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $slug    Integration slug.
@@ -41,7 +53,7 @@ class Integration extends \MC4WP_Integration {
 	 * Bit Form's rendering pipeline has no "before submit button" action hook,
 	 * so we hook into bitform_filter_after_workflow_onload_fields (which runs
 	 * after workflow processing, before HTML generation) and append the
-	 * checkbox HTML to the submit button's helperTxt property.
+	 * checkbox placeholder to the submit button's helperTxt property.
 	 *
 	 * Bit Form's ClassicInputWrapper::helperText() renders whatever is in
 	 * $field->helperTxt immediately after the field input, which places our
@@ -54,11 +66,7 @@ class Integration extends \MC4WP_Integration {
 	public function inject_checkbox_into_fields( object $fields, $form_id ): object {
 		unset( $form_id );
 
-		ob_start();
-		$this->output_checkbox();
-		$checkbox_html = ob_get_clean();
-
-		if ( '' === $checkbox_html ) {
+		if ( '' === $this->get_checkbox_html() ) {
 			return $fields;
 		}
 
@@ -83,12 +91,31 @@ class Integration extends \MC4WP_Integration {
 				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Bit Form uses helperTxt in its field objects.
 					$existing_helper_txt = isset( $field->helperTxt ) ? $field->helperTxt : '';
 				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Bit Form uses helperTxt in its field objects.
-				$fields->{$field_key}->helperTxt = $existing_helper_txt . $checkbox_html;
+				$fields->{$field_key}->helperTxt = $existing_helper_txt . self::CHECKBOX_PLACEHOLDER;
 				break;
 			}
 		}
 
 		return $fields;
+	}
+
+	/**
+	 * Swap the placeholder for the checkbox while Bit Form filters the full form HTML.
+	 *
+	 * Only a wp_kses() call whose allow list includes inputs qualifies, so the
+	 * placeholder survives the earlier helper text filtering, and the checkbox
+	 * itself is still checked against Bit Form's allow list.
+	 *
+	 * @param mixed $content      Content passed to wp_kses().
+	 * @param mixed $allowed_html Allowed HTML map or context name.
+	 * @return mixed
+	 */
+	public function replace_checkbox_placeholder( $content, $allowed_html ) {
+		if ( ! is_string( $content ) || ! is_array( $allowed_html ) || ! isset( $allowed_html['input'] ) || false === strpos( $content, self::CHECKBOX_PLACEHOLDER ) ) {
+			return $content;
+		}
+
+		return str_replace( self::CHECKBOX_PLACEHOLDER, $this->get_checkbox_html(), $content );
 	}
 
 	/**
@@ -109,7 +136,8 @@ class Integration extends \MC4WP_Integration {
 	 * @return void
 	 */
 	public function handle_submission( $form_instance, array $submitted_data, $form_id, int $entry_id ): void {
-		if ( ! $this->submission_opted_in() ) {
+		// Save-and-continue drafts run through the same hook.
+		if ( ! $this->submission_opted_in() || ! $this->is_submitted_entry( $form_id, $entry_id ) ) {
 			return;
 		}
 
@@ -119,6 +147,46 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		$this->perform_subscribe( $payload, $entry_id );
+	}
+
+	/**
+	 * Remember the values of a draft before Bit Form updates it.
+	 *
+	 * @param object               $form_instance  Bit Form FormManager instance.
+	 * @param array<string, mixed> $submitted_data Entry values keyed by Bit Form field key.
+	 * @param int|string           $form_id        Bit Form form ID.
+	 * @param int|string           $entry_id       Database entry ID.
+	 * @return void
+	 */
+	public function remember_draft( $form_instance, array $submitted_data, $form_id, $entry_id ): void {
+		unset( $form_instance );
+
+		if ( ! $this->is_submitted_entry( $form_id, (int) $entry_id ) ) {
+			$this->draft_values[ (int) $entry_id ] = $submitted_data;
+		}
+	}
+
+	/**
+	 * Process a draft that this update turned into a submitted entry.
+	 *
+	 * @param object               $form_instance Bit Form FormManager instance.
+	 * @param array<string, mixed> $updated_data  Values Bit Form updated.
+	 * @param int|string           $form_id       Bit Form form ID.
+	 * @param int|string           $entry_id      Database entry ID.
+	 * @return void
+	 */
+	public function handle_completed_draft( $form_instance, array $updated_data, $form_id, $entry_id ): void {
+		unset( $updated_data );
+
+		$entry_id = (int) $entry_id;
+		if ( ! isset( $this->draft_values[ $entry_id ] ) ) {
+			return;
+		}
+
+		$submitted_data = $this->draft_values[ $entry_id ];
+		unset( $this->draft_values[ $entry_id ] );
+
+		$this->handle_submission( $form_instance, $submitted_data, $form_id, $entry_id );
 	}
 
 	/**
@@ -143,6 +211,20 @@ class Integration extends \MC4WP_Integration {
 	 */
 	protected function perform_subscribe( array $data, $related_object_id = 0 ): bool {
 		return parent::subscribe( $data, $related_object_id );
+	}
+
+	/**
+	 * Determine whether an entry was submitted rather than saved as a draft.
+	 *
+	 * @param int|string $form_id  Bit Form form ID.
+	 * @param int        $entry_id Database entry ID.
+	 * @return bool
+	 */
+	protected function is_submitted_entry( $form_id, int $entry_id ): bool {
+		$model = '\BitApps\BitForm\Model\FormEntry';
+
+		// Bit Form versions without this method have no drafts to tell apart.
+		return ! method_exists( $model, 'isSubmittedEntryOfForm' ) || $model::isSubmittedEntryOfForm( $form_id, $entry_id );
 	}
 
 	/**

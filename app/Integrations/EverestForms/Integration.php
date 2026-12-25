@@ -57,9 +57,7 @@ class Integration extends \MC4WP_Integration {
 	 * @return void
 	 */
 	public function handle_submission( array $form_fields, array $entry, array $form_data, $entry_id ): void {
-		unset( $entry );
-
-		if ( ! $this->submission_opted_in() ) {
+		if ( 'spam' === ( $entry['evf_spam_status'] ?? '' ) || ! $this->submission_opted_in() ) {
 			return;
 		}
 

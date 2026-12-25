@@ -42,6 +42,10 @@ abstract class MC4WP_Integration {
 	}
 
 	public function get_checkbox_html(): string {
+		if ( ! empty( $this->options['implicit'] ) ) {
+			return '';
+		}
+
 		$checked = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
 		$wrapper = ! empty( $this->options['wrap_p'] ) ? 'p' : 'span';
 
@@ -54,6 +58,10 @@ abstract class MC4WP_Integration {
 
 	public function output_checkbox(): void {
 		echo $this->get_checkbox_html();
+	}
+
+	public function get_label_text(): string {
+		return $this->options['label'];
 	}
 
 	protected function subscribe( array $data, $related_object_id = 0 ): bool {
@@ -113,6 +121,12 @@ if ( ! function_exists( 'wp_add_inline_script' ) ) {
 	}
 }
 
+if ( ! function_exists( 'is_user_logged_in' ) ) {
+	function is_user_logged_in(): bool {
+		return $GLOBALS['spmc4wp_logged_in'] ?? false;
+	}
+}
+
 if ( ! class_exists( 'WP_Post', false ) ) {
 	class WP_Post {
 		public int $ID;
@@ -128,8 +142,10 @@ final class FakeRestRequest {
 	private string $route;
 	private string $method;
 	private array $json_params;
+	private array $body_params;
 
-	public function __construct( string $route, string $method, array $json_params ) {
+	public function __construct( string $route, string $method, array $json_params, array $body_params = array() ) {
+		$this->body_params = $body_params;
 		$this->route       = $route;
 		$this->method      = $method;
 		$this->json_params = $json_params;
@@ -145,6 +161,10 @@ final class FakeRestRequest {
 
 	public function get_json_params(): array {
 		return $this->json_params;
+	}
+
+	public function get_body_params(): array {
+		return $this->body_params;
 	}
 }
 }
@@ -294,7 +314,9 @@ final class EventTicketsIntegrationTest extends LegacyTestCase {
 				'tribe_template_after_include:tickets/v2/rsvp/form/fields/email',
 				'tribe_template_after_include:tickets/v2/rsvp/ari/form/fields/email',
 				'tribe_template_after_include:tickets/blocks/rsvp/form/email',
+				'tribe_template_after_include:tickets/v2/commerce/rsvp/form/fields/email',
 				'tribe_template_after_include:tickets/v2/commerce/checkout/purchaser-info/email',
+				'tribe_template_after_include:tickets/v2/commerce/checkout/purchaser-info',
 				'event_tickets_rsvp_tickets_generated',
 				'tec_tickets_commerce_order_status_completed',
 				'shutdown',
@@ -464,5 +486,75 @@ final class EventTicketsIntegrationTest extends LegacyTestCase {
 		$no_consent->subscribe_from_tickets_commerce_order( null, null, new WP_Post( 802 ) );
 		$no_consent->process_pending_tickets_commerce_orders();
 		$this->assertCount( 0, $no_consent->subscriptions );
+	}
+
+	private function make_integration( array $context = array(), array $options = array() ): TestableEventTicketsIntegration {
+		return new TestableEventTicketsIntegration(
+			new FakeOrderContextService( array() ),
+			new FakeCommerceOrderContextService( $context ),
+			true,
+			$options
+		);
+	}
+
+	public function test_commerce_rsvp_consent_survives_the_purchaser_filter(): void {
+		$integration = $this->make_integration();
+		$integration->capture_tickets_commerce_rest_request(
+			null,
+			array(),
+			new FakeRestRequest( '/tribe/tickets/v1/rsvp/v2/order', 'POST', array(), array( '_mc4wp_subscribe_event-tickets' => '1' ) )
+		);
+		$integration->capture_tickets_commerce_purchaser_data( array(), array( 'purchaser' => array( 'email' => 'ada@example.com' ) ) );
+
+		$this->assertSame( 1, $integration->add_tickets_commerce_consent_to_order_args( array() )[ Integration::ORDER_CONSENT_META_KEY ] );
+	}
+
+	public function test_implicit_commerce_order_subscribes_the_purchaser(): void {
+		$context     = array(
+			'order_id'         => 900,
+			'primary_attendee' => array(
+				'holder_name'     => 'Guest Person',
+				'holder_email'    => 'guest@example.com',
+				'purchaser_name'  => 'Ada Lovelace',
+				'purchaser_email' => 'ada@example.com',
+			),
+		);
+		$integration = $this->make_integration( $context, array( 'implicit' => 1 ) );
+		$integration->subscribe_from_tickets_commerce_order( null, null, new WP_Post( 900 ) );
+		$integration->process_pending_tickets_commerce_orders();
+
+		$this->assertCount( 1, $integration->subscriptions );
+		$this->assertSame( 'ada@example.com', $integration->subscriptions[0]['data']['EMAIL'] );
+		$this->assertSame( 'Ada', $integration->subscriptions[0]['data']['FNAME'] );
+	}
+
+	public function test_logged_in_buyers_get_one_checkbox(): void {
+		$integration = $this->make_integration();
+		$template    = new class() {
+			public array $items = array( 'ticket' );
+
+			public function get( string $key ) {
+				return 'items' === $key ? $this->items : null;
+			}
+		};
+		$render      = static function () use ( $integration, $template ): string {
+			ob_start();
+			$integration->render_logged_in_checkout_checkbox( '', array(), $template );
+			return (string) ob_get_clean();
+		};
+
+		$this->assertSame( '', $render() );
+
+		$GLOBALS['spmc4wp_logged_in'] = true;
+		$this->assertStringContainsString( 'type="checkbox"', $render() );
+
+		// The purchaser fields already showed the checkbox.
+		ob_start();
+		$integration->render_tickets_commerce_checkbox();
+		ob_end_clean();
+		$this->assertSame( '', $render() );
+
+		$template->items = array();
+		$this->assertSame( '', $render() );
 	}
 }

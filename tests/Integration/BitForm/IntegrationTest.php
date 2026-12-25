@@ -8,7 +8,6 @@ abstract class MC4WP_Integration {
 	public string $slug        = '';
 	public array $options      = array();
 	protected string $checkbox_name = '';
-	public int $output_checkbox_calls = 0;
 
 	public function __construct( $slug, array $options ) {
 		$this->slug    = $slug;
@@ -38,6 +37,10 @@ abstract class MC4WP_Integration {
 	}
 
 	public function get_checkbox_html(): string {
+		if ( ! empty( $this->options['implicit'] ) ) {
+			return '';
+		}
+
 		$checked = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
 		$wrapper = ! empty( $this->options['wrap_p'] ) ? 'p' : 'span';
 
@@ -51,6 +54,10 @@ abstract class MC4WP_Integration {
 	public function triggered( $object_id = null ): bool {
 		unset( $object_id );
 		return ! empty( $this->options['implicit'] ) || $this->checkbox_was_checked();
+	}
+
+	public function get_label_text(): string {
+		return $this->options['label'];
 	}
 
 	protected function subscribe( array $data, $related_object_id = 0 ): bool {
@@ -112,6 +119,12 @@ use SPMC4WP\Tests\Support\LegacyTestCase;
 
 final class TestableBitFormIntegration extends Integration {
 	public array $subscriptions = array();
+	public bool $submitted = true;
+
+	protected function is_submitted_entry( $form_id, int $entry_id ): bool {
+		unset( $form_id, $entry_id );
+		return $this->submitted;
+	}
 
 	protected function perform_subscribe( array $data, $related_object_id = 0 ): bool {
 		$this->subscriptions[] = array(
@@ -127,11 +140,6 @@ final class TestableBitFormIntegration extends Integration {
 
 	public function inject_checkbox_for_test( object $fields, $form_id = 1 ): object {
 		return $this->inject_checkbox_into_fields( $fields, $form_id );
-	}
-
-	public function output_checkbox(): void {
-		++$this->output_checkbox_calls;
-		echo '<div class="mc4wp-checkbox-stub">__MC4WP_CHECKBOX__</div>';
 	}
 }
 
@@ -251,12 +259,18 @@ final class BitFormIntegrationTest extends LegacyTestCase {
 		$fields_obj->{'b-1-1'}    = $email_field;
 		$fields_obj->{'b-1-btn'}  = $submit_field;
 
-		$integration->output_checkbox_calls = 0;
 		$modified                            = $integration->inject_checkbox_for_test( $fields_obj );
 
-		$this->assertSame( 1, $integration->output_checkbox_calls );
 		$this->assertObjectHasProperty( 'helperTxt', $modified->{'b-1-btn'} );
-		$this->assertStringContainsString( '__MC4WP_CHECKBOX__', $modified->{'b-1-btn'}->helperTxt );
+		$helper_text = $modified->{'b-1-btn'}->helperTxt;
+
+		// The helper text pass has no inputs in its allow list, so the placeholder has to stay.
+		$this->assertSame( $helper_text, $integration->replace_checkbox_placeholder( $helper_text, 'post' ) );
+		$this->assertSame( $helper_text, $integration->replace_checkbox_placeholder( $helper_text, array( 'span' => array() ) ) );
+		$this->assertStringContainsString(
+			'<input type="checkbox" name="_mc4wp_subscribe_bit-form"',
+			$integration->replace_checkbox_placeholder( '<form>' . $helper_text . '</form>', array( 'input' => array() ) )
+		);
 		$this->assertStringNotContainsString( '<style>', $modified->{'b-1-btn'}->helperTxt );
 		$this->assertObjectNotHasProperty( 'helperTxt', $modified->{'b-1-1'} );
 
@@ -269,10 +283,9 @@ final class BitFormIntegrationTest extends LegacyTestCase {
 		$fields2              = new stdClass();
 		$fields2->{'b-2-btn'} = $btn_with_helper;
 
-		$integration->output_checkbox_calls = 0;
 		$modified2                           = $integration->inject_checkbox_for_test( $fields2 );
 		$this->assertStringContainsString( 'Existing helper text', $modified2->{'b-2-btn'}->helperTxt );
-		$this->assertStringContainsString( '__MC4WP_CHECKBOX__', $modified2->{'b-2-btn'}->helperTxt );
+		$this->assertStringContainsString( 'spmc4wp-bitform-placeholder', $modified2->{'b-2-btn'}->helperTxt );
 
 		$reset_btn         = new stdClass();
 		$reset_btn->typ    = 'button';
@@ -351,6 +364,39 @@ final class BitFormIntegrationTest extends LegacyTestCase {
 		);
 		$this->assertCount( 1, $integration->subscriptions );
 		$this->assertSame( 'noname@example.com', $integration->subscriptions[0]['data']['EMAIL'] );
-		$this->assertSame( 'noname', $integration->subscriptions[0]['data']['FNAME'] );
+		$this->assertSame( '', $integration->subscriptions[0]['data']['FNAME'] );
+	}
+
+	public function test_drafts_subscribe_only_once_completed(): void {
+		$integration = new TestableBitFormIntegration( 'bit-form', array() );
+		$form        = make_bitform_form_instance(
+			array(
+				array( 'type' => 'email', 'name' => 'Email', 'key' => 'b-1-1' ),
+				array( 'type' => 'text', 'name' => 'First Name', 'key' => 'b-1-2' ),
+				array( 'type' => 'text', 'name' => 'Last Name', 'key' => 'b-1-3' ),
+			)
+		);
+		$data        = array(
+			'b-1-1' => 'ada@example.com',
+			'b-1-2' => 'Ada',
+			'b-1-3' => 'Lovelace',
+		);
+		$_POST       = array( '_mc4wp_subscribe_bit-form' => '1' );
+
+		$integration->submitted = false;
+		$integration->handle_submission( $form, $data, 5, 7 );
+		$integration->remember_draft( $form, $data, 5, 7 );
+		$this->assertCount( 0, $integration->subscriptions );
+
+		$integration->submitted = true;
+		$integration->handle_completed_draft( $form, array(), 5, 7 );
+		$this->assertCount( 1, $integration->subscriptions );
+		$this->assertSame( 'Ada', $integration->subscriptions[0]['data']['FNAME'] );
+		$this->assertSame( 'Lovelace', $integration->subscriptions[0]['data']['LNAME'] );
+
+		// Editing the entry later is not a new submission.
+		$integration->remember_draft( $form, $data, 5, 7 );
+		$integration->handle_completed_draft( $form, array(), 5, 7 );
+		$this->assertCount( 1, $integration->subscriptions );
 	}
 }

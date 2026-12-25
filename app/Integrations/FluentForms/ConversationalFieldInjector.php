@@ -53,9 +53,14 @@ final class ConversationalFieldInjector {
 					),
 				),
 				'conditional_logics' => array(),
-			),
-			'options'        => array(
-				'1' => $label,
+				'advanced_options'   => array(
+					array(
+						'label'      => $label,
+						'value'      => '1',
+						'calc_value' => '',
+						'image'      => '',
+					),
+				),
 			),
 			'editor_options' => array(
 				'title'    => 'Check Box',

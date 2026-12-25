@@ -30,8 +30,13 @@ final class SubscriptionDataBuilder {
 		$field_labels = self::get_field_labels( $form_instance );
 
 		$email = self::resolve_email( $field_labels, $submitted_data );
-		$name  = self::resolve_name( $field_labels, $submitted_data, $email );
-		$parts = self::split_name( $name );
+		$parts = self::resolve_name_parts( $field_labels, $submitted_data );
+		$name  = trim( implode( ' ', array_filter( $parts, 'strlen' ) ) );
+
+		if ( '' === $name ) {
+			$name  = self::resolve_name( $field_labels, $submitted_data );
+			$parts = self::split_name( $name );
+		}
 
 		return array(
 			'EMAIL' => $email,
@@ -123,6 +128,40 @@ final class SubscriptionDataBuilder {
 	}
 
 	/**
+	 * Resolve separate first and last name fields by label or autocomplete.
+	 *
+	 * Bit Form has no first/last name field type, only text fields with a label.
+	 *
+	 * @param array<int|string, array<string, mixed>> $field_labels Field metadata from getFieldLabel().
+	 * @param array<string, mixed>                    $submitted    Submitted entry values keyed by Bit Form field key.
+	 * @return array<string, string>
+	 */
+	private static function resolve_name_parts( array $field_labels, array $submitted ): array {
+		$parts = array(
+			'first_name' => '',
+			'last_name'  => '',
+		);
+
+		foreach ( $field_labels as $meta ) {
+			$value = $submitted[ (string) ( $meta['key'] ?? '' ) ] ?? '';
+			if ( ! is_string( $value ) || '' === trim( $value ) ) {
+				continue;
+			}
+
+			$label        = strtolower( (string) ( $meta['name'] ?? '' ) );
+			$autocomplete = strtolower( (string) ( $meta['autocomplete'] ?? '' ) );
+
+			if ( '' === $parts['first_name'] && ( 'given-name' === $autocomplete || false !== strpos( $label, 'first name' ) ) ) {
+				$parts['first_name'] = trim( $value );
+			} elseif ( '' === $parts['last_name'] && ( 'family-name' === $autocomplete || false !== strpos( $label, 'last name' ) ) ) {
+				$parts['last_name'] = trim( $value );
+			}
+		}
+
+		return $parts;
+	}
+
+	/**
 	 * Resolve subscriber display name.
 	 *
 	 * Bit Form's getFieldLabel() returns a numerically-indexed array where each
@@ -134,14 +173,12 @@ final class SubscriptionDataBuilder {
 	 * 1. Find a field whose type is 'name' or 'autocomplete' in field metadata
 	 *    and use its submitted value.
 	 * 2. Fall back to flat 'first_name' and 'last_name' keys in submitted data.
-	 * 3. Derive name from the email local-part.
 	 *
 	 * @param array<int|string, array<string, mixed>> $field_labels Numerically-indexed field metadata from getFieldLabel().
 	 * @param array<string, mixed>                    $submitted    Submitted entry values keyed by Bit Form field key.
-	 * @param string                                  $email        Resolved email (used as last-resort fallback).
 	 * @return string
 	 */
-	private static function resolve_name( array $field_labels, array $submitted, string $email ): string {
+	private static function resolve_name( array $field_labels, array $submitted ): string {
 		// Primary: find a dedicated name or autocomplete field.
 		// Bit Form handles 'name' input via a specific type, but users can also
 		// use a standard text input with the HTML autocomplete="name" attribute.
@@ -149,7 +186,7 @@ final class SubscriptionDataBuilder {
 			$type         = (string) ( $meta['type'] ?? '' );
 			$autocomplete = strtolower( (string) ( $meta['autocomplete'] ?? '' ) );
 
-			if ( 'name' !== $type && ! in_array( $autocomplete, array( 'name', 'given-name' ), true ) ) {
+			if ( 'name' !== $type && 'name' !== $autocomplete ) {
 				continue;
 			}
 
@@ -167,11 +204,6 @@ final class SubscriptionDataBuilder {
 		$flat  = trim( $first . ' ' . $last );
 		if ( '' !== $flat ) {
 			return $flat;
-		}
-
-		// Last resort: use email local-part.
-		if ( false !== strpos( $email, '@' ) ) {
-			return (string) strstr( $email, '@', true );
 		}
 
 		return '';

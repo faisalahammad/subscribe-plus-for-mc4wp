@@ -70,18 +70,8 @@ final class SubscriptionDataBuilder {
 	 */
 	private static function resolve_name( object $form, array $form_data ): string {
 		$parts = self::resolve_name_parts( $form, $form_data );
-		$name  = trim( implode( ' ', array_filter( $parts, 'strlen' ) ) );
 
-		if ( '' !== $name ) {
-			return $name;
-		}
-
-		$email = self::resolve_email( $form, $form_data );
-		if ( false !== strpos( $email, '@' ) ) {
-			return (string) strstr( $email, '@', true );
-		}
-
-		return '';
+		return trim( implode( ' ', array_filter( $parts, 'strlen' ) ) );
 	}
 
 	/**
@@ -142,14 +132,14 @@ final class SubscriptionDataBuilder {
 	}
 
 	/**
-	 * Return the top-level Fluent Forms field definitions.
+	 * Return the Fluent Forms field definitions, including those inside columns.
 	 *
 	 * @param object $form Fluent Forms form object.
 	 * @return array<int, array<string, mixed>>
 	 */
 	private static function get_fields( object $form ): array {
 		if ( isset( $form->fields['fields'] ) && is_array( $form->fields['fields'] ) ) {
-			return $form->fields['fields'];
+			return self::flatten_fields( $form->fields['fields'] );
 		}
 
 		$form_fields = $form->form_fields ?? null;
@@ -157,10 +147,33 @@ final class SubscriptionDataBuilder {
 			$decoded = json_decode( $form_fields, true );
 			$fields  = $decoded['fields'] ?? array();
 
-			return is_array( $fields ) ? $fields : array();
+			return is_array( $fields ) ? self::flatten_fields( $fields ) : array();
 		}
 
 		return array();
+	}
+
+	/**
+	 * Replace column containers with the fields they hold.
+	 *
+	 * @param array<int, array<string, mixed>> $fields Field definitions.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function flatten_fields( array $fields ): array {
+		$flat = array();
+
+		foreach ( $fields as $field ) {
+			if ( ! isset( $field['columns'] ) || ! is_array( $field['columns'] ) ) {
+				$flat[] = $field;
+				continue;
+			}
+
+			foreach ( $field['columns'] as $column ) {
+				$flat = array_merge( $flat, self::flatten_fields( (array) ( $column['fields'] ?? array() ) ) );
+			}
+		}
+
+		return $flat;
 	}
 
 	/**

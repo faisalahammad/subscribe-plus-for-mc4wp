@@ -55,14 +55,14 @@ class Integration extends \MC4WP_Integration {
 	 * @return object
 	 */
 	public function inject_conversational_checkbox( object $form ): object {
-		if ( ! $this->is_conversational_form( $form ) ) {
+		if ( '' === $this->get_checkbox_html() || ! $this->is_conversational_form( $form ) ) {
 			return $form;
 		}
 
 		return ConversationalFieldInjector::inject(
 			$form,
 			$this->get_checkbox_field_name(),
-			(string) $this->options['label'],
+			(string) $this->get_label_text(),
 			! empty( $this->options['precheck'] )
 		);
 	}
@@ -76,7 +76,7 @@ class Integration extends \MC4WP_Integration {
 	 * @return void
 	 */
 	public function handle_submission( $insert_id, array $form_data, object $form ): void {
-		if ( ! $this->submission_opted_in( $form_data, $form ) ) {
+		if ( ! $this->submission_opted_in( $form_data ) || $this->is_spam_submission( (int) $insert_id ) ) {
 			return;
 		}
 
@@ -141,10 +141,13 @@ class Integration extends \MC4WP_Integration {
 	 * Determine whether a Fluent Forms submission opted in.
 	 *
 	 * @param array<string, mixed> $form_data Submitted form data.
-	 * @param object               $form      Fluent Forms form object.
 	 * @return bool
 	 */
-	private function submission_opted_in( array $form_data, object $form ): bool {
+	private function submission_opted_in( array $form_data ): bool {
+		if ( ! empty( $this->options['implicit'] ) ) {
+			return true;
+		}
+
 		$checkbox_name = $this->get_checkbox_field_name();
 		$value         = $form_data[ $checkbox_name ] ?? null;
 
@@ -152,10 +155,7 @@ class Integration extends \MC4WP_Integration {
 			return true;
 		}
 
-		if ( $this->is_conversational_form( $form ) ) {
-			return false;
-		}
-
+		// Fluent Forms drops fields that are not in the saved form schema, so read the raw request.
 		// Fluent Forms AJAX submissions structure all inputs under `$_POST['data']` as a URL-encoded string.
 		$raw_request_data = $this->get_posted_request_data();
 		if ( is_string( $raw_request_data ) && '' !== $raw_request_data ) {
@@ -166,6 +166,23 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		return $this->checkbox_was_checked();
+	}
+
+	/**
+	 * Determine whether Fluent Forms stored the submission as spam.
+	 *
+	 * @param int $insert_id Submission ID.
+	 * @return bool
+	 */
+	private function is_spam_submission( int $insert_id ): bool {
+		$model = '\FluentForm\App\Models\Submission';
+		if ( $insert_id <= 0 || ! class_exists( $model ) ) {
+			return false;
+		}
+
+		$submission = $model::find( $insert_id );
+
+		return is_object( $submission ) && 'spam' === (string) $submission->status;
 	}
 
 	/**

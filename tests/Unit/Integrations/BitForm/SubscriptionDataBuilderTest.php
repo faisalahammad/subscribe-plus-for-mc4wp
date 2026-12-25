@@ -50,7 +50,7 @@ final class BitFormSubscriptionDataBuilderTest extends LegacyTestCase {
 		);
 
 		$this->assertSame( 'sam@example.com', $email_only_payload['EMAIL'] );
-		$this->assertSame( 'sam', $email_only_payload['NAME'] );
+		$this->assertSame( '', $email_only_payload['NAME'] );
 
 		$flat_payload = SubscriptionDataBuilder::build(
 			$this->makeFormInstance(

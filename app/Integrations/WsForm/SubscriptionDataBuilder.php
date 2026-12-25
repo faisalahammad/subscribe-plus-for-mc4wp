@@ -43,11 +43,6 @@ final class SubscriptionDataBuilder {
 			$name = self::resolve_full_name( $submit );
 		}
 
-		if ( '' === $name && '' !== $email ) {
-			$local = strtok( $email, '@' );
-			$name  = false === $local ? '' : trim( (string) $local );
-		}
-
 		if ( '' === $first && '' === $last ) {
 			$parts = self::split_name( $name );
 			$first = $parts['first_name'];
