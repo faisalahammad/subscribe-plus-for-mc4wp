@@ -64,6 +64,9 @@ Build manifest (single source of truth):
     assets/build/
     languages/
     vendor/           (autoload only; vendor/bin/ excluded below)
+    composer.json     (WordPress.org expects it next to vendor/)
+    readme.txt
+    LICENSE
 
   Exclude — never in the zip:
     resources/
@@ -82,5 +85,4 @@ Build manifest (single source of truth):
     .DS_Store
     phpcs.xml
     phpunit.xml
-    composer.json
     composer.lock

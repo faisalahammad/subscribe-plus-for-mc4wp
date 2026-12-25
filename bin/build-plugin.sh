@@ -32,7 +32,8 @@ cp composer.json "${STAGE_DIR}/"
 (
   cd "${STAGE_DIR}"
   composer install --no-dev --optimize-autoloader --no-interaction --quiet
-  rm -f composer.json composer.lock
+  # composer.json stays: WordPress.org expects it next to vendor/.
+  rm -f composer.lock
   rm -rf vendor/bin
 )
 

@@ -1,0 +1,335 @@
+# Copyright (C) 2026 Faisal Ahammad
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-25T18:21:29+00:00\n"
+"Project-Id-Version: Subscribe Plus for MC4WP 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/subscribe-plus-for-mc4wp\n"
+"X-Domain: subscribe-plus-for-mc4wp\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: subscribe-plus-for-mc4wp.php:3
+msgid "Subscribe Plus for MC4WP"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: subscribe-plus-for-mc4wp.php:4
+msgid "https://github.com/faisalahammad/subscribe-plus-for-mc4wp"
+msgstr ""
+
+#. Description of the plugin
+#: subscribe-plus-for-mc4wp.php:5
+msgid "Adds Mailchimp for WordPress (MC4WP) sign-ups to popular form, membership and event plugins."
+msgstr ""
+
+#. Author of the plugin
+#: subscribe-plus-for-mc4wp.php:10
+msgid "Faisal Ahammad"
+msgstr ""
+
+#. Author URI of the plugin
+#: subscribe-plus-for-mc4wp.php:11
+msgid "https://github.com/faisalahammad"
+msgstr ""
+
+#: app/Integrations/EverestForms/OptinField.php:98
+#: app/Integrations/FluentForms/OptinField.php:116
+#: app/Integrations/Formidable/OptinField.php:101
+#: app/Integrations/HappyForms/views/customize-optin-field.php:21
+#: assets/build/jetformbuilder-optin.js:41
+msgid "Mailchimp list"
+msgstr ""
+
+#: app/Integrations/EverestForms/OptinField.php:99
+#: app/Integrations/FluentForms/OptinField.php:117
+msgid "People who tick this field are added to this list."
+msgstr ""
+
+#: app/Integrations/EverestForms/OptinField.php:100
+#: app/Integrations/Formidable/OptinField.php:102
+#: app/Integrations/HappyForms/views/customize-optin-field.php:23
+#: assets/build/jetformbuilder-optin.js:44
+msgid "Select a list"
+msgstr ""
+
+#: app/Integrations/EverestForms/OptinField.php:115
+#: app/Integrations/FluentForms/OptinField.php:122
+msgid "Double opt-in"
+msgstr ""
+
+#: app/Integrations/EverestForms/OptinField.php:116
+#: app/Integrations/FluentForms/OptinField.php:123
+msgid "Ask people to confirm their email address before they are subscribed (recommended)."
+msgstr ""
+
+#: app/Integrations/EverestForms/OptinField.php:118
+#: app/Integrations/EverestForms/OptinField.php:139
+#: app/Integrations/EverestForms/OptinField.php:201
+#: app/Integrations/FluentForms/OptinField.php:161
+#: app/Integrations/FluentForms/OptinField.php:191
+#: app/Integrations/Formidable/OptinField.php:110
+#: app/Integrations/Formidable/OptinField.php:121
+#: app/Integrations/Formidable/OptinField.php:170
+#: app/Integrations/HappyForms/OptinField.php:180
+msgid "Yes"
+msgstr ""
+
+#: app/Integrations/EverestForms/OptinField.php:119
+#: app/Integrations/EverestForms/OptinField.php:138
+#: app/Integrations/FluentForms/OptinField.php:162
+#: app/Integrations/FluentForms/OptinField.php:191
+#: app/Integrations/Formidable/OptinField.php:111
+#: app/Integrations/Formidable/OptinField.php:120
+msgid "No"
+msgstr ""
+
+#: app/Integrations/EverestForms/OptinField.php:135
+#: app/Integrations/FluentForms/OptinField.php:127
+msgid "Pre-check the checkbox"
+msgstr ""
+
+#: app/Integrations/EverestForms/OptinField.php:136
+#: app/Integrations/FluentForms/OptinField.php:128
+msgid "Not recommended: a pre-checked box may not count as consent in your country."
+msgstr ""
+
+#: app/Integrations/FieldDefaults.php:22
+#: app/Integrations/WsForm/FieldRegistrar.php:137
+msgid "Sign me up for the newsletter!"
+msgstr ""
+
+#: app/Integrations/FluentForms/OptinField.php:61
+msgid "This field is required"
+msgstr ""
+
+#: app/Integrations/FluentForms/OptinField.php:109
+#: app/Integrations/Formidable/OptinField.php:94
+#: app/Integrations/HappyForms/views/customize-optin-field.php:17
+#: assets/build/jetformbuilder-optin.js:36
+msgid "Checkbox label"
+msgstr ""
+
+#: app/Integrations/FluentForms/OptinField.php:110
+msgid "The text next to the opt-in checkbox."
+msgstr ""
+
+#: app/Integrations/Formidable/OptinField.php:108
+#: app/Integrations/HappyForms/views/customize-optin-field.php:31
+#: assets/build/jetformbuilder-optin.js:50
+msgid "Double opt-in (recommended)"
+msgstr ""
+
+#: app/Integrations/Formidable/OptinField.php:118
+#: app/Integrations/HappyForms/views/customize-optin-field.php:36
+#: assets/build/jetformbuilder-optin.js:55
+msgid "Pre-check the checkbox (not recommended)"
+msgstr ""
+
+#: app/Integrations/HappyForms/OptinField.php:30
+msgid "For subscribing people to a Mailchimp list when they tick a checkbox."
+msgstr ""
+
+#: app/Integrations/HappyForms/views/customize-optin-field.php:41
+msgid "Require an answer"
+msgstr ""
+
+#: app/Integrations/HappyForms/views/customize-optin-field.php:46
+msgid "Additional CSS class(es)"
+msgstr ""
+
+#: app/Integrations/WishlistMemberX/TagSettingsRenderer.php:30
+msgid "Tag Settings"
+msgstr ""
+
+#: app/Integrations/WishlistMemberX/TagSettingsRenderer.php:34
+msgid "Tag behavior"
+msgstr ""
+
+#: app/Integrations/WishlistMemberX/TagSettingsRenderer.php:38
+msgid "Disable all tags"
+msgstr ""
+
+#: app/Integrations/WishlistMemberX/TagSettingsRenderer.php:43
+msgid "Use custom tags only"
+msgstr ""
+
+#: app/Integrations/WishlistMemberX/TagSettingsRenderer.php:48
+msgid "Use automatic Wishlist tags and custom tags"
+msgstr ""
+
+#: app/Integrations/WishlistMemberX/TagSettingsRenderer.php:55
+msgid "Custom tags"
+msgstr ""
+
+#: app/Integrations/WishlistMemberX/TagSettingsRenderer.php:65
+msgid "Example: vip, customer"
+msgstr ""
+
+#: app/Integrations/WishlistMemberX/TagSettingsRenderer.php:67
+msgid "Enter a comma-separated list of Mailchimp tags to apply on signup and later membership sync updates."
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:151
+#: app/Integrations/WsForm/FieldRegistrar.php:129
+msgid "Mailchimp"
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:152
+msgid "Subscribe to Mailchimp"
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:250
+msgid "Audience"
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:253
+#: app/Integrations/WsForm/Action.php:262
+#: app/Integrations/WsForm/Action.php:272
+msgid "Select..."
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:254
+msgid "Choose which Mailchimp audience should receive subscribers from this form."
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:259
+msgid "Opt-in Field"
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:264
+msgid "Select the Mailchimp opt-in field that must be checked before subscribing."
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:269
+msgid "Email Field"
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:274
+msgid "Select which field contains the subscriber email address."
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:279
+msgid "Use Double Opt-In"
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:281
+msgid "If checked, Mailchimp sends a confirmation email before adding the subscriber."
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:286
+msgid "Update Existing Subscribers"
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:288
+msgid "If checked, existing subscribers are updated with the current field values."
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:293
+msgid "Mailchimp Merge Tag"
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:296
+msgid "Enter the Mailchimp merge tag to populate, such as FNAME or LNAME."
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:301
+msgid "Merge Field Mapping"
+msgstr ""
+
+#: app/Integrations/WsForm/Action.php:303
+msgid "Map Mailchimp merge tags to WS Form fields."
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:42
+#: app/Integrations/WsForm/FieldRegistrar.php:44
+#: app/Integrations/WsForm/FieldRegistrar.php:114
+msgid "Mailchimp Opt-in"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:43
+msgid "A Mailchimp newsletter consent checkbox that behaves like a native WS Form field."
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:47
+msgid "mailchimp newsletter opt-in subscribe"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:54
+msgid "Basic"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:58
+msgid "Accessibility"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:64
+msgid "Advanced"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:67
+msgid "Style"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:71
+msgid "Classes"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:75
+msgid "Validation"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:81
+msgid "Checkboxes"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:85
+msgid "Column Mapping"
+msgstr ""
+
+#: app/Integrations/WsForm/FieldRegistrar.php:124
+msgid "Label"
+msgstr ""
+
+#: assets/build/jetformbuilder-optin.js:60
+msgid "Required"
+msgstr ""
+
+#: assets/build/jetformbuilder-optin.js:65
+msgid "Field name"
+msgstr ""
+
+#: assets/build/jetformbuilder-optin.js:70
+msgid "Description"
+msgstr ""
+
+#: app/Integrations/JetFormBuilder/block/block.json
+msgctxt "block title"
+msgid "Mailchimp Field"
+msgstr ""
+
+#: app/Integrations/JetFormBuilder/block/block.json
+msgctxt "block description"
+msgid "Subscribe people to a Mailchimp list when they tick a checkbox."
+msgstr ""
+
+#: app/Integrations/JetFormBuilder/block/block.json
+msgctxt "block keyword"
+msgid "jetformbuilder"
+msgstr ""
+
+#: app/Integrations/JetFormBuilder/block/block.json
+msgctxt "block keyword"
+msgid "mailchimp"
+msgstr ""
+
+#: app/Integrations/JetFormBuilder/block/block.json
+msgctxt "block keyword"
+msgid "newsletter"
+msgstr ""

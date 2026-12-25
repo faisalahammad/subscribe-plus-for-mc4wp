@@ -444,9 +444,9 @@ class Integration extends \MC4WP_Integration {
 			return;
 		}
 
-		$script = <<<JS
+		$script = <<<'JS'
 (function($) {
-	var fieldName = {$field_name};
+	var fieldName = __FIELD_NAME__;
 	var readOptIn = function(form) {
 		// Logged-in buyers have no purchaser form, so look in the whole page.
 		var scope = form && form.length && form.find('[name="' + fieldName + '"]').length ? form : $(document);
@@ -492,6 +492,8 @@ class Integration extends \MC4WP_Integration {
 	$(patchSquare);
 })(jQuery);
 JS;
+
+		$script = str_replace( '__FIELD_NAME__', $field_name, $script );
 
 		wp_add_inline_script( 'tribe-tickets-commerce-js', $script, 'after' );
 		$this->tickets_commerce_script_added = true;
