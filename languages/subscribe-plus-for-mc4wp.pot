@@ -8,9 +8,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T18:21:29+00:00\n"
+"POT-Creation-Date: 2026-12-27T13:52:12+00:00\n"
 "Project-Id-Version: Subscribe Plus for MC4WP 0.1.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/subscribe-plus-for-mc4wp\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/p\n"
 "X-Domain: subscribe-plus-for-mc4wp\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -101,7 +101,7 @@ msgid "Not recommended: a pre-checked box may not count as consent in your count
 msgstr ""
 
 #: app/Integrations/FieldDefaults.php:22
-#: app/Integrations/WsForm/FieldRegistrar.php:137
+#: app/Integrations/WsForm/FieldRegistrar.php:101
 msgid "Sign me up for the newsletter!"
 msgstr ""
 
@@ -177,7 +177,7 @@ msgid "Enter a comma-separated list of Mailchimp tags to apply on signup and lat
 msgstr ""
 
 #: app/Integrations/WsForm/Action.php:151
-#: app/Integrations/WsForm/FieldRegistrar.php:129
+#: app/Integrations/WsForm/FieldRegistrar.php:93
 msgid "Mailchimp"
 msgstr ""
 
@@ -249,7 +249,7 @@ msgstr ""
 
 #: app/Integrations/WsForm/FieldRegistrar.php:42
 #: app/Integrations/WsForm/FieldRegistrar.php:44
-#: app/Integrations/WsForm/FieldRegistrar.php:114
+#: app/Integrations/WsForm/FieldRegistrar.php:78
 msgid "Mailchimp Opt-in"
 msgstr ""
 
@@ -261,39 +261,7 @@ msgstr ""
 msgid "mailchimp newsletter opt-in subscribe"
 msgstr ""
 
-#: app/Integrations/WsForm/FieldRegistrar.php:54
-msgid "Basic"
-msgstr ""
-
-#: app/Integrations/WsForm/FieldRegistrar.php:58
-msgid "Accessibility"
-msgstr ""
-
-#: app/Integrations/WsForm/FieldRegistrar.php:64
-msgid "Advanced"
-msgstr ""
-
-#: app/Integrations/WsForm/FieldRegistrar.php:67
-msgid "Style"
-msgstr ""
-
-#: app/Integrations/WsForm/FieldRegistrar.php:71
-msgid "Classes"
-msgstr ""
-
-#: app/Integrations/WsForm/FieldRegistrar.php:75
-msgid "Validation"
-msgstr ""
-
-#: app/Integrations/WsForm/FieldRegistrar.php:81
-msgid "Checkboxes"
-msgstr ""
-
-#: app/Integrations/WsForm/FieldRegistrar.php:85
-msgid "Column Mapping"
-msgstr ""
-
-#: app/Integrations/WsForm/FieldRegistrar.php:124
+#: app/Integrations/WsForm/FieldRegistrar.php:88
 msgid "Label"
 msgstr ""
 

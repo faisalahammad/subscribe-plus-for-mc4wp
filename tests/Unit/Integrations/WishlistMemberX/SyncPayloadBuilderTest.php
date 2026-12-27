@@ -48,6 +48,19 @@ final class SyncPayloadBuilderTest extends LegacyTestCase {
 		);
 	}
 
+	public function test_username_is_never_sent_as_the_name(): void {
+		$user = (object) array(
+			'user_email' => 'member@example.com',
+			'user_login' => 'member@example.com',
+			'first_name' => '',
+			'last_name'  => '',
+		);
+		$this->assertSame( '', SyncPayloadBuilder::build( $user, array(), array(), 'registered' )['NAME'] );
+
+		$user->last_name = 'Member';
+		$this->assertSame( 'Member', SyncPayloadBuilder::build( $user, array(), array(), 'registered' )['NAME'] );
+	}
+
 	public function test_only_outdated_automatic_tags_are_stale(): void {
 		$current = array( 'wlm-event-added', 'wlm-status-added', 'wlm-level-101', 'wlm-level-gold-access', 'vip' );
 

@@ -64,6 +64,9 @@ if ( ! class_exists( 'MC4WP_User_Integration', false ) ) {
 		}
 
 		public function process_background_subscribe( array $args ) {
+			if ( $GLOBALS['spmc4wp_refused'] ) {
+				return false;
+			}
 			foreach ( $args['list_ids'] as $list_id ) {
 				$GLOBALS['spmc4wp_sent'][] = array(
 					'list_id' => $list_id,
@@ -111,7 +114,7 @@ if ( ! function_exists( 'get_userdata' ) ) {
 	function get_userdata( int $user_id ): WP_User {
 		$user             = new WP_User();
 		$user->ID         = $user_id;
-		$user->user_email = 'ada@example.com';
+		$user->user_email = $GLOBALS['spmc4wp_email'];
 		$user->first_name = 'Ada';
 		return $user;
 	}
@@ -186,6 +189,8 @@ final class WishlistMemberXIntegrationTest extends LegacyTestCase {
 		$GLOBALS['spmc4wp_levels']    = array( '1' => 'active' );
 
 		$GLOBALS['spmc4wp_member_tags'] = array();
+		$GLOBALS['spmc4wp_refused']     = false;
+		$GLOBALS['spmc4wp_email']       = 'ada@example.com';
 
 		$this->integration = new Integration(
 			'wishlist-member-x',
@@ -198,6 +203,29 @@ final class WishlistMemberXIntegrationTest extends LegacyTestCase {
 
 	private function run_last_job(): bool {
 		return $this->integration->process_background_subscribe( end( $GLOBALS['spmc4wp_jobs'] ) );
+	}
+
+	private function register_member(): void {
+		$this->integration->subscribe_from_registration( 9 );
+		$this->run_last_job();
+		$GLOBALS['spmc4wp_sent'] = array();
+	}
+
+	public function test_a_refused_sign_up_or_changed_email_is_never_synced(): void {
+		$GLOBALS['spmc4wp_refused'] = true;
+		$this->integration->subscribe_from_registration( 9 );
+		$this->assertFalse( $this->run_last_job() );
+		$this->integration->sync_added_levels( 9, array( '1' ) );
+		$this->assertCount( 1, $GLOBALS['spmc4wp_jobs'], 'Mailchimp refused the sign-up, no sync.' );
+
+		$GLOBALS['spmc4wp_refused'] = false;
+		$this->register_member();
+		$this->integration->sync_added_levels( 9, array( '1' ) );
+		$this->assertCount( 3, $GLOBALS['spmc4wp_jobs'] );
+
+		$GLOBALS['spmc4wp_email'] = 'someone-else@example.com';
+		$this->integration->sync_added_levels( 9, array( '1' ) );
+		$this->assertCount( 3, $GLOBALS['spmc4wp_jobs'], 'The opt-in was for another address, no sync.' );
 	}
 
 	public function test_registration_job_sends_tags_without_internal_keys(): void {
@@ -225,7 +253,7 @@ final class WishlistMemberXIntegrationTest extends LegacyTestCase {
 
 	public function test_outdated_automatic_tags_are_removed(): void {
 		$GLOBALS['spmc4wp_member_tags'] = array( 'newsletter', 'wlm-event-registered', 'wlm-level-2', 'wlm-level-silver' );
-		$this->integration->subscribe_from_registration( 9 );
+		$this->register_member();
 		$this->integration->sync_removed_levels( 9, array( '2' ) );
 		$this->run_last_job();
 
@@ -239,7 +267,7 @@ final class WishlistMemberXIntegrationTest extends LegacyTestCase {
 	}
 
 	public function test_cancelled_and_expired_levels_stay_inactive_on_later_events(): void {
-		$this->integration->subscribe_from_registration( 9 );
+		$this->register_member();
 
 		foreach ( array( 'cancelled', 'expired' ) as $index => $state ) {
 			$GLOBALS['spmc4wp_levels'] = array(
@@ -270,7 +298,7 @@ final class WishlistMemberXIntegrationTest extends LegacyTestCase {
 		$this->integration->sync_added_levels( 9, array( '1' ) );
 		$this->assertCount( 0, $GLOBALS['spmc4wp_jobs'], 'No consent, no job.' );
 
-		$this->integration->subscribe_from_registration( 9 );
+		$this->register_member();
 		$this->integration->sync_cancelled_levels( 9, array( '1' ) );
 
 		foreach ( array( 'unsubscribed', 'pending', 'cleaned', new MC4WP_API_Resource_Not_Found_Exception() ) as $member ) {

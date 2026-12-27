@@ -528,6 +528,23 @@ final class EventTicketsIntegrationTest extends LegacyTestCase {
 		$this->assertSame( 'Ada', $integration->subscriptions[0]['data']['FNAME'] );
 	}
 
+	public function test_the_choice_stored_on_the_order_beats_a_later_implicit_switch(): void {
+		$context     = array(
+			'order_id'         => 901,
+			'primary_attendee' => array( 'purchaser_email' => 'ada@example.com' ),
+		);
+		$integration = $this->make_integration( $context, array( 'implicit' => 1 ) );
+
+		update_post_meta( 901, Integration::ORDER_CONSENT_META_KEY, 0 );
+		$integration->subscribe_from_tickets_commerce_order( null, null, new WP_Post( 901 ) );
+		$integration->process_pending_tickets_commerce_orders();
+		$this->assertCount( 0, $integration->subscriptions );
+
+		// An order placed in implicit mode stores consent, although no checkbox was shown.
+		$integration->capture_tickets_commerce_purchaser_data( array(), array() );
+		$this->assertSame( 1, $integration->add_tickets_commerce_consent_to_order_args( array() )[ Integration::ORDER_CONSENT_META_KEY ] );
+	}
+
 	public function test_logged_in_buyers_get_one_checkbox(): void {
 		$integration = $this->make_integration();
 		$template    = new class() {

@@ -390,15 +390,10 @@ class Integration extends \MC4WP_Integration {
 	 * @return bool
 	 */
 	private function tickets_commerce_order_opted_in( int $order_id ): bool {
-		if ( ! empty( $this->options['implicit'] ) ) {
-			return true;
-		}
+		$consent = function_exists( 'get_post_meta' ) ? (string) get_post_meta( $order_id, self::ORDER_CONSENT_META_KEY, true ) : '';
 
-		if ( ! function_exists( 'get_post_meta' ) ) {
-			return false;
-		}
-
-		return 1 === (int) get_post_meta( $order_id, self::ORDER_CONSENT_META_KEY, true );
+		// The choice stored at checkout wins, so a later switch to implicit mode does not subscribe older orders.
+		return '' === $consent ? ! empty( $this->options['implicit'] ) : '1' === $consent;
 	}
 
 	/**
@@ -422,6 +417,10 @@ class Integration extends \MC4WP_Integration {
 	 * @return bool
 	 */
 	private function extract_tickets_commerce_optin( array $data ): bool {
+		if ( ! empty( $this->options['implicit'] ) ) {
+			return true;
+		}
+
 		$field_name = $this->get_checkbox_field_name();
 		$value      = $data['purchaser'][ $field_name ] ?? $data[ $field_name ] ?? 0;
 

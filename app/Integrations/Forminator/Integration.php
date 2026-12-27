@@ -117,6 +117,11 @@ class Integration extends \MC4WP_Integration {
 			return;
 		}
 
+		// A form preview saves no entry but runs the same hook, and visitors can call it too.
+		if ( doing_action( 'wp_ajax_forminator_submit_preview_form_custom-forms' ) || doing_action( 'wp_ajax_nopriv_forminator_submit_preview_form_custom-forms' ) ) {
+			return;
+		}
+
 		if ( ! $this->submission_opted_in() ) {
 			return;
 		}

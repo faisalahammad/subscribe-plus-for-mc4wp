@@ -162,7 +162,7 @@ final class Integration extends \MC4WP_User_Integration {
 			return;
 		}
 
-		$result = $this->run_with_context(
+		$this->run_with_context(
 			$user,
 			'registered',
 			array(),
@@ -170,10 +170,6 @@ final class Integration extends \MC4WP_User_Integration {
 				return parent::subscribe( $this->user_merge_vars( $context_user ), $context_user->ID );
 			}
 		);
-
-		if ( $result ) {
-			update_user_meta( $user->ID, self::CONSENT_META_KEY, 1 );
-		}
 	}
 
 	/**
@@ -336,7 +332,15 @@ final class Integration extends \MC4WP_User_Integration {
 		$this->job_stale_tags = $is_auto ? $this->find_stale_tags( $members, $tags ) : array();
 
 		try {
-			return (bool) parent::process_background_subscribe( $args );
+			$result = (bool) parent::process_background_subscribe( $args );
+
+			// Later syncs overwrite the contact, so trust only an address that Mailchimp accepted from this sign-up.
+			// Otherwise anyone could register with a subscriber's address and change that subscriber.
+			if ( $result && ! $is_sync ) {
+				update_user_meta( (int) $args['related_object_id'], self::CONSENT_META_KEY, (string) ( $data['EMAIL'] ?? '' ) );
+			}
+
+			return $result;
 		} finally {
 			$this->job_tags       = array();
 			$this->job_stale_tags = array();
@@ -382,12 +386,8 @@ final class Integration extends \MC4WP_User_Integration {
 	 * @return void
 	 */
 	private function sync_membership_event( int $user_id, string $event, array $levels ): void {
-		if ( ! $this->has_consent( $user_id ) ) {
-			return;
-		}
-
 		$user = get_userdata( $user_id );
-		if ( ! $user instanceof \WP_User ) {
+		if ( ! $user instanceof \WP_User || ! $this->has_consent( $user ) ) {
 			return;
 		}
 
@@ -491,12 +491,12 @@ final class Integration extends \MC4WP_User_Integration {
 	}
 
 	/**
-	 * Check stored user consent for lifecycle sync.
+	 * Check that the user opted in with their current email address.
 	 *
-	 * @param int $user_id User ID.
+	 * @param \WP_User $user WordPress user.
 	 * @return bool
 	 */
-	private function has_consent( int $user_id ): bool {
-		return ! empty( get_user_meta( $user_id, self::CONSENT_META_KEY, true ) );
+	private function has_consent( \WP_User $user ): bool {
+		return '' !== $user->user_email && get_user_meta( $user->ID, self::CONSENT_META_KEY, true ) === $user->user_email;
 	}
 }

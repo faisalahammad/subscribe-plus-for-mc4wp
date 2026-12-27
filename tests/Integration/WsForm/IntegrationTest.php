@@ -232,6 +232,10 @@ final class IntegrationTest extends LegacyTestCase {
 								'type' => 'data_grid',
 								'id'   => 'data_grid_checkbox',
 							),
+							'fieldsets'   => array(
+								'basic'      => array( 'meta_keys' => array( 'label', 'default_value_checkbox' ) ),
+								'checkboxes' => array( 'meta_keys' => array( 'data_grid_checkbox', 'data_grid_rows_randomize' ) ),
+							),
 						),
 					),
 				),
@@ -241,6 +245,13 @@ final class IntegrationTest extends LegacyTestCase {
 		$this->assertArrayHasKey( Definition::FIELD_TYPE, $field_types['choice']['types'] );
 		$this->assertSame( 'Mailchimp Opt-in', $field_types['choice']['types'][ Definition::FIELD_TYPE ]['label'] );
 		$this->assertSame( Definition::GRID_META_KEY, $field_types['choice']['types'][ Definition::FIELD_TYPE ]['data_source']['id'] );
+		$this->assertSame(
+			array(
+				'basic'      => array( 'meta_keys' => array( 'label', 'default_value_checkbox' ) ),
+				'checkboxes' => array( 'meta_keys' => array( Definition::GRID_META_KEY ) ),
+			),
+			$field_types['choice']['types'][ Definition::FIELD_TYPE ]['fieldsets']
+		);
 
 		$meta_keys = $field_registrar->register_meta_keys(
 			array(
@@ -342,6 +353,13 @@ final class IntegrationTest extends LegacyTestCase {
 		);
 
 		$action->post( $form, $unchecked_submit, $config );
+
+		$this->assertCount( 1, $GLOBALS['spmc4wp_fired_actions'] );
+
+		$hidden_submit                              = clone $submit;
+		$hidden_submit->meta['wsf_meta_key_hidden'] = array( 'field_21' );
+
+		$action->post( $form, $hidden_submit, $config );
 
 		$this->assertCount( 1, $GLOBALS['spmc4wp_fired_actions'] );
 	}

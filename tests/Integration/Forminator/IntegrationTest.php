@@ -51,6 +51,12 @@ abstract class MC4WP_Integration {
 $GLOBALS['spmc4wp_registered_actions'] = array();
 $GLOBALS['spmc4wp_registered_filters'] = array();
 
+if ( ! function_exists( 'doing_action' ) ) {
+	function doing_action( $hook = null ): bool {
+		return ( $GLOBALS['spmc4wp_doing_action'] ?? '' ) === $hook;
+	}
+}
+
 if ( ! function_exists( 'add_action' ) ) {
 	function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ): void {
 		$GLOBALS['spmc4wp_registered_actions'][] = array(
@@ -275,6 +281,11 @@ final class ForminatorIntegrationTest extends LegacyTestCase {
 			$integration->handle_submission( (object) array( 'entry_id' => 1, 'status' => $status ), 42, $data );
 		}
 		$integration->handle_submission( (object) array( 'entry_id' => 1, 'status' => 'active', 'is_spam' => 1 ), 42, $data );
+		foreach ( array( 'wp_ajax_', 'wp_ajax_nopriv_' ) as $prefix ) {
+			$GLOBALS['spmc4wp_doing_action'] = $prefix . 'forminator_submit_preview_form_custom-forms';
+			$integration->handle_submission( (object) array( 'entry_id' => null, 'status' => 'active' ), 42, $data );
+		}
+		unset( $GLOBALS['spmc4wp_doing_action'] );
 		$this->assertCount( 0, $integration->subscriptions );
 
 		$integration->handle_submission( (object) array( 'entry_id' => 1, 'status' => 'active' ), 42, $data );

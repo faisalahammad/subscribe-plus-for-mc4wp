@@ -49,47 +49,11 @@ final class FieldRegistrar {
 					'type' => 'data_grid',
 					'id'   => Definition::GRID_META_KEY,
 				),
-				'fieldsets'     => array(
-					'basic'    => array(
-						'label'     => __( 'Basic', 'subscribe-plus-for-mc4wp' ),
-						'meta_keys' => array( 'label_render', 'hidden', 'default_value_checkbox', 'help' ),
-						'fieldsets' => array(
-							array(
-								'label'     => __( 'Accessibility', 'subscribe-plus-for-mc4wp' ),
-								'meta_keys' => array( 'aria_label' ),
-							),
-						),
-					),
-					'advanced' => array(
-						'label'     => __( 'Advanced', 'subscribe-plus-for-mc4wp' ),
-						'fieldsets' => array(
-							array(
-								'label'     => __( 'Style', 'subscribe-plus-for-mc4wp' ),
-								'meta_keys' => array( 'label_position_no_inside', 'label_column_width', 'help_position', 'checkbox_style' ),
-							),
-							array(
-								'label'     => __( 'Classes', 'subscribe-plus-for-mc4wp' ),
-								'meta_keys' => array( 'class_field_wrapper', 'class_field' ),
-							),
-							array(
-								'label'     => __( 'Validation', 'subscribe-plus-for-mc4wp' ),
-								'meta_keys' => array( 'invalid_feedback_render', 'validate_inline', 'invalid_feedback' ),
-							),
-						),
-					),
-					'options'  => array(
-						'label'     => __( 'Checkboxes', 'subscribe-plus-for-mc4wp' ),
-						'meta_keys' => array( Definition::GRID_META_KEY ),
-						'fieldsets' => array(
-							array(
-								'label'     => __( 'Column Mapping', 'subscribe-plus-for-mc4wp' ),
-								'meta_keys' => array( 'checkbox_field_label', 'checkbox_field_value', 'checkbox_field_parse_variable' ),
-							),
-						),
-					),
-				),
 			)
 		);
+
+		// The native tabs stay as they are; only the grid differs. Assigned whole: a recursive merge would add a second grid.
+		$field_types['choice']['types'][ Definition::FIELD_TYPE ]['fieldsets']['checkboxes']['meta_keys'] = array( Definition::GRID_META_KEY );
 
 		return $field_types;
 	}

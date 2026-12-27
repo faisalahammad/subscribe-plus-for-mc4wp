@@ -358,6 +358,11 @@ class Action extends \WS_Form_Action {
 			return false;
 		}
 
+		// WS Form keeps the value of a field that its conditional logic hid, and only lists the field here.
+		if ( in_array( 'field_' . $field_id, (array) ( $submit->meta['wsf_meta_key_hidden'] ?? array() ), true ) ) {
+			return false;
+		}
+
 		return $this->is_checked_value( SubscriptionDataBuilder::get_submit_field_value( $submit, $field_id ) );
 	}
 

@@ -81,18 +81,8 @@ final class SyncPayloadBuilder {
 	 * @return string
 	 */
 	private static function build_name( object $user ): string {
-		$first = trim( (string) ( $user->first_name ?? '' ) );
-		$last  = trim( (string) ( $user->last_name ?? '' ) );
-
-		if ( '' !== $first && '' !== $last ) {
-			return $first . ' ' . $last;
-		}
-
-		if ( '' !== $first ) {
-			return $first;
-		}
-
-		return (string) ( $user->user_login ?? '' );
+		// Empty without a real name: a username can be an email address.
+		return trim( trim( (string) ( $user->first_name ?? '' ) ) . ' ' . trim( (string) ( $user->last_name ?? '' ) ) );
 	}
 
 	/**
