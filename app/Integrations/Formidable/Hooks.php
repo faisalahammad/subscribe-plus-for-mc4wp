@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\Formidable;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers Formidable hooks for the MC4WP integration.
  */

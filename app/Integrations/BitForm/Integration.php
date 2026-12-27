@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\BitForm;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Handles Bit Form checkbox rendering and subscriptions.
  */
@@ -35,7 +37,7 @@ class Integration extends \MC4WP_Integration {
 		parent::__construct( $slug, $options );
 
 		$this->name        = 'Bit Form';
-		$this->description = 'Subscribes Bit Form submitters when they opt in.';
+		$this->description = __( 'Subscribes Bit Form submitters when they opt in.', 'subscribe-plus-for-mc4wp' );
 	}
 
 	/**
@@ -57,7 +59,7 @@ class Integration extends \MC4WP_Integration {
 	 *
 	 * Bit Form's ClassicInputWrapper::helperText() renders whatever is in
 	 * $field->helperTxt immediately after the field input, which places our
-	 * MC4WP checkbox visually below the submit button and inside the <form> tag.
+	 * MC4WP checkbox after the button inside the <form> tag. CSS shows it above the button.
 	 *
 	 * @param object     $fields  Bit Form fields object (stdClass map of field objects).
 	 * @param int|string $form_id Bit Form form ID.
@@ -268,19 +270,13 @@ class Integration extends \MC4WP_Integration {
 	 * @return mixed
 	 */
 	private function get_request_value( string $checkbox_name ) {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- Bit Form already validated and saved the submission before this hook runs.
-		if ( isset( $_POST[ $checkbox_name ] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- See above.
-			return function_exists( 'wp_unslash' ) ? wp_unslash( $_POST[ $checkbox_name ] ) : $_POST[ $checkbox_name ];
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Bit Form already validated and saved the submission before this hook runs.
+		if ( ! isset( $_POST[ $checkbox_name ] ) ) {
+			return null;
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Recommended -- Read-only GET fallback; normalized by is_checked_value().
-		if ( isset( $_GET[ $checkbox_name ] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Recommended -- See above.
-			return function_exists( 'wp_unslash' ) ? wp_unslash( $_GET[ $checkbox_name ] ) : $_GET[ $checkbox_name ];
-		}
-
-		return null;
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by map_deep().
+		return map_deep( wp_unslash( $_POST[ $checkbox_name ] ), 'sanitize_text_field' );
 	}
 
 	/**

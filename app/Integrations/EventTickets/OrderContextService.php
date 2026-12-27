@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EventTickets;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Resolves RSVP order attendee context for Event Tickets.
  */

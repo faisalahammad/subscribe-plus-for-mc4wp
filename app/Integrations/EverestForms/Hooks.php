@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EverestForms;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers Everest Forms field and submission hooks.
  */

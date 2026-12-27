@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\FluentForms;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Builds normalized subscriber payloads from Fluent Forms submissions.
  */

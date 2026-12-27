@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Handles WishList Member X registrations and lifecycle syncs.
  */
@@ -71,7 +73,7 @@ final class Integration extends \MC4WP_User_Integration {
 		parent::__construct( $slug, $options );
 
 		$this->name         = 'WishList Member X';
-		$this->description  = 'Subscribes users from WishList Member registrations and syncs lifecycle changes.';
+		$this->description  = __( 'Subscribes users from WishList Member registrations and syncs lifecycle changes.', 'subscribe-plus-for-mc4wp' );
 		$this->sync_service = new SyncService();
 	}
 
@@ -482,7 +484,7 @@ final class Integration extends \MC4WP_User_Integration {
 	private function find_stale_tags( array $members, array $current_tags ): array {
 		$member_tags = array();
 
-		// shortcut: Mailchimp returns at most 50 tags here, page through the member tags endpoint if contacts carry more.
+		// Mailchimp returns at most 50 tags here. Tags beyond that are not removed.
 		foreach ( $members as $member ) {
 			$member_tags = array_merge( $member_tags, array_column( (array) ( $member->tags ?? array() ), 'name' ) );
 		}

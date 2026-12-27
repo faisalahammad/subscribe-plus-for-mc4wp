@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\Forminator;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers Forminator rendering and submission hooks.
  */

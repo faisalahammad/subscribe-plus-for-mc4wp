@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers the WishList Member X admin settings section.
  */

@@ -45,13 +45,14 @@ Turn them on under MC4WP > Integrations.
 
 * A native field subscribes only when the visitor ticks it.
 * Spam and draft entries are not subscribed.
+* Bit Form, Forminator, Event Tickets and WishList Member follow MC4WP's integration settings. If you turn on implicit mode there, people are subscribed without a checkbox.
 * Membership changes only update people who opted in and are still subscribed. They never re-subscribe anyone.
 
 = External service =
 
 This plugin sends data to Mailchimp through MC4WP. Nothing is sent unless a sign-up happens through one of the integrations you set up, or a member who opted in has a membership change.
 
-The data sent is the email address and, when the form or account provides it, the name. WS Form also sends the fields you map. WishList Member also sends the membership event, level IDs, level names and tags.
+The data sent is the email address, the name when the form or account provides it, and the visitor's IP address, which MC4WP adds to the sign-up. WS Form also sends the fields you map. WishList Member also sends the membership event, level IDs, level names and tags.
 
 Mailchimp is provided by Intuit: [Terms of use](https://mailchimp.com/legal/terms/), [Privacy statement](https://www.intuit.com/privacy/statement/).
 
@@ -60,7 +61,7 @@ Mailchimp is provided by Intuit: [Terms of use](https://mailchimp.com/legal/term
 1. Install and activate "MC4WP: Mailchimp for WordPress", then connect it to your Mailchimp account.
 2. Upload the `subscribe-plus-for-mc4wp` folder to `/wp-content/plugins/`, or upload the zip under Plugins > Add New > Upload Plugin.
 3. Activate "Subscribe Plus for MC4WP".
-4. For a form builder with a native field, edit a form and add the Mailchimp field.
+4. For a form builder with a native field, edit a form and add the Mailchimp field. For WS Form, also add the "Subscribe to Mailchimp" action.
 5. For every other integration, go to MC4WP > Integrations, open the integration, enable it and choose your lists.
 
 == Frequently Asked Questions ==

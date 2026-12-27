@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\FluentForms;
 
+defined( 'ABSPATH' ) || exit;
+
 use FluentForm\App\Helpers\Helper;
 use FluentForm\App\Services\FormBuilder\BaseFieldManager;
 use FluentForm\App\Services\FormBuilder\Components\TermsAndConditions;

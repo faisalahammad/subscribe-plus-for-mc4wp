@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WsForm;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Boots WS Form-specific builder extensions.
  */

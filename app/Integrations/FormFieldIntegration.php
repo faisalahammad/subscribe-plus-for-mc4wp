@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Subscribes from settings stored on a form field instead of global integration options.
  */

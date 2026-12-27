@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Renders the WishList Member tag settings fields.
  */
@@ -45,7 +47,7 @@ final class TagSettingsRenderer {
 						<br />
 						<label>
 							<input type="radio" name="<?php echo esc_attr( $field_name . '[tag_mode]' ); ?>" value="<?php echo esc_attr( TagSettings::MODE_AUTO_CUSTOM ); ?>" <?php echo checked( $settings['tag_mode'], TagSettings::MODE_AUTO_CUSTOM, false ); ?> />
-							<?php echo esc_html__( 'Use automatic Wishlist tags and custom tags', 'subscribe-plus-for-mc4wp' ); ?>
+							<?php echo esc_html__( 'Use automatic WishList Member tags and custom tags', 'subscribe-plus-for-mc4wp' ); ?>
 						</label>
 					</td>
 				</tr>
@@ -69,25 +71,30 @@ final class TagSettingsRenderer {
 				</tr>
 			</tbody>
 		</table>
-		<script>
-			(function() {
-				var radios = document.querySelectorAll('input[name="<?php echo esc_js( $field_name . '[tag_mode]' ); ?>"]');
-				var row = document.querySelector('.spmc4wp-custom-tags-row');
-				if (!row || !radios.length) {
-					return;
-				}
-				function updateRow() {
-					var selected = document.querySelector('input[name="<?php echo esc_js( $field_name . '[tag_mode]' ); ?>"]:checked');
-					var shouldShow = selected && selected.value !== '<?php echo esc_js( TagSettings::MODE_NONE ); ?>';
-					row.style.display = shouldShow ? '' : 'none';
-				}
-				for (var i = 0; i < radios.length; i++) {
-					radios[i].addEventListener('change', updateRow);
-				}
-				updateRow();
-			}());
-		</script>
 		<?php
+		wp_print_inline_script_tag(
+			sprintf(
+				'( function () {
+	var radios = document.querySelectorAll( \'input[name=\' + JSON.stringify( %1$s ) + \']\' );
+	var row = document.querySelector( \'.spmc4wp-custom-tags-row\' );
+	if ( ! row || ! radios.length ) {
+		return;
+	}
+	function updateRow() {
+		var selected = Array.prototype.filter.call( radios, function ( radio ) {
+			return radio.checked;
+		} )[0];
+		row.style.display = selected && selected.value !== %2$s ? \'\' : \'none\';
+	}
+	for ( var i = 0; i < radios.length; i++ ) {
+		radios[ i ].addEventListener( \'change\', updateRow );
+	}
+	updateRow();
+}() );',
+				wp_json_encode( $field_name . '[tag_mode]' ),
+				wp_json_encode( TagSettings::MODE_NONE )
+			)
+		);
 
 		return (string) ob_get_clean();
 	}

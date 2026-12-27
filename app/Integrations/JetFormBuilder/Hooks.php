@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\JetFormBuilder;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers JetFormBuilder field and submission hooks.
  */

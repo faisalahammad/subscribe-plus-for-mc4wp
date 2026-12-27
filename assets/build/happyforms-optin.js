@@ -1,17 +1,17 @@
 /* global jQuery, _, happyForms, _happyFormsSettings, spmc4wpHappyForms */
 ( function ( $, _, settings, config ) {
-	happyForms.classes.models.parts.mailchimp_optin = happyForms.classes.models.Part.extend( {
+	happyForms.classes.models.parts.spmc4wp_optin = happyForms.classes.models.Part.extend( {
 		defaults: function () {
 			return _.extend(
 				{},
-				settings.formParts.mailchimp_optin.defaults,
+				settings.formParts.spmc4wp_optin.defaults,
 				{ spmc4wp_list: config.defaultList },
 				_.result( happyForms.classes.models.Part.prototype, 'defaults' )
 			);
 		},
 	} );
 
-	happyForms.classes.views.parts.mailchimp_optin = happyForms.classes.views.Part.extend( {
+	happyForms.classes.views.parts.spmc4wp_optin = happyForms.classes.views.Part.extend( {
 		template: '#customize-happyforms-mailchimp-optin-template',
 
 		initialize: function () {

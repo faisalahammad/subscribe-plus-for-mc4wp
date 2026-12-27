@@ -127,7 +127,7 @@ The WS Form implementation should mirror that structure as closely as WS Form al
 
 - custom field type instead of synthetic render injection
 - custom action instead of generic post-submit hooks
-- `mc4wp_integration_ws_form_subscribe` as the plugin-local handoff
+- `spmc4wp_ws_form_subscribe` as the plugin-local handoff
 - runtime integration listening to that action hook and performing the subscribe call
 
 ## Risks and Constraints

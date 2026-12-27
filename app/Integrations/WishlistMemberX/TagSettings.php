@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Defines and sanitizes WishList Member tag configuration.
  */
@@ -90,7 +92,7 @@ final class TagSettings {
 			return array();
 		}
 
-		$parts = array_map( 'trim', explode( ',', $value ) );
+		$parts = array_map( 'sanitize_text_field', explode( ',', $value ) );
 		$parts = array_values( array_filter( $parts, 'strlen' ) );
 
 		return array_values( array_unique( $parts ) );

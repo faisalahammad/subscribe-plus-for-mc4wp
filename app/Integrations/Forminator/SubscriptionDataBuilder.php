@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\Forminator;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Builds MC4WP subscriber payloads from Forminator submission data.
  */

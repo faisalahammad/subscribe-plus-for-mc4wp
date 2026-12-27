@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\JetFormBuilder;
 
+defined( 'ABSPATH' ) || exit;
+
 use Jet_Form_Builder\Blocks\Types\Base;
 use JFB_Modules\Option_Field\Blocks\Checkbox\Block_Render;
 use JFB_Modules\Option_Field\Blocks\Checkbox\Block_Type as Checkbox;

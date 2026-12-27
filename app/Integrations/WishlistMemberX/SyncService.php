@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WishlistMemberX;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Orchestrates Mailchimp sync operations for WishList Member users.
  */

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WsForm;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers a Mailchimp action in the WS Form builder.
  */
@@ -190,6 +192,7 @@ class Action extends \WS_Form_Action {
 		}
 
 		do_action(
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- The constant holds a spmc4wp_ prefixed name.
 			Definition::ACTION_HOOK,
 			$subscriber_data,
 			$this->list_id,

@@ -73,8 +73,10 @@ function is_email( $email ) {
 	return false !== filter_var( $email, FILTER_VALIDATE_EMAIL );
 }
 
-function __( $text ) {
-	return $text;
+if ( ! function_exists( '__' ) ) {
+	function __( $text ) {
+		return $text;
+	}
 }
 
 function esc_html__( $text ) {
@@ -89,8 +91,10 @@ function esc_attr( $text ) {
 	return htmlspecialchars( (string) $text, ENT_QUOTES );
 }
 
-function sanitize_text_field( $text ) {
-	return trim( strip_tags( (string) $text ) );
+if ( ! function_exists( 'sanitize_text_field' ) ) {
+	function sanitize_text_field( $text ) {
+		return trim( strip_tags( (string) $text ) );
+	}
 }
 
 function checked( $checked, $current = true, $display = true ) {

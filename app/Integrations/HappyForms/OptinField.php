@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\HappyForms;
 
+defined( 'ABSPATH' ) || exit;
+
 use SPMC4WP\Integrations\FieldDefaults;
 
 /**
@@ -20,7 +22,7 @@ final class OptinField extends \HappyForms_Form_Part {
 	 *
 	 * @var string
 	 */
-	public $type = 'mailchimp_optin';
+	public $type = 'spmc4wp_optin';
 
 	/**
 	 * Constructor.

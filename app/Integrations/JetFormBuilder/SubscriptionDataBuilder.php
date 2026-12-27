@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\JetFormBuilder;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Builds MC4WP subscriber payloads from JetFormBuilder request data.
  */

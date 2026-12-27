@@ -25,9 +25,15 @@ if ( ! function_exists( 'esc_attr__' ) ) {
 	}
 }
 
-if ( ! function_exists( 'esc_js' ) ) {
-	function esc_js( $text ) {
-		return $text;
+if ( ! function_exists( 'wp_json_encode' ) ) {
+	function wp_json_encode( $data ) {
+		return json_encode( $data );
+	}
+}
+
+if ( ! function_exists( 'wp_print_inline_script_tag' ) ) {
+	function wp_print_inline_script_tag( $script ) {
+		echo '<script>' . $script . '</script>';
 	}
 }
 
@@ -67,6 +73,6 @@ final class WishlistMemberXTagSettingsRendererTest extends LegacyTestCase {
 		$this->assertStringContainsString( 'mc4wp_integrations[wishlist-member-x][custom_tags]', $html );
 		$this->assertStringContainsString( 'Use custom tags only', $html );
 		$this->assertStringContainsString( 'vip, customer', $html );
-		$this->assertStringContainsString( "selected.value !== 'none'", $html );
+		$this->assertStringContainsString( 'selected.value !== "none"', $html );
 	}
 }

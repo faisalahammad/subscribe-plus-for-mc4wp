@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Runtime;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Runtime integration loader.
  */

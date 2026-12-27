@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WsForm;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Shared identifiers for the WS Form integration.
  */
@@ -29,9 +31,9 @@ final class Definition {
 	public const GRID_META_KEY = 'spmc4wp_data_grid_checkbox';
 
 	/**
-	 * Plugin-local action hook used to hand off subscription intent.
+	 * Action hook used to hand off subscription intent.
 	 */
-	public const ACTION_HOOK = 'mc4wp_integration_ws_form_subscribe';
+	public const ACTION_HOOK = 'spmc4wp_ws_form_subscribe';
 
 	/**
 	 * Build an action meta key.

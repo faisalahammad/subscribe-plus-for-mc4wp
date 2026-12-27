@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\FluentForms;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers Fluent Forms field and submission hooks.
  */

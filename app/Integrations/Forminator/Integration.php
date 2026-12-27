@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\Forminator;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Connects Forminator custom-form submissions to MC4WP.
  */
@@ -28,7 +30,7 @@ class Integration extends \MC4WP_Integration {
 		parent::__construct( $slug, $options );
 
 		$this->name        = 'Forminator';
-		$this->description = 'Subscribes Forminator submitters when they opt in.';
+		$this->description = __( 'Subscribes Forminator submitters when they opt in.', 'subscribe-plus-for-mc4wp' );
 	}
 
 	/**
@@ -188,11 +190,7 @@ class Integration extends \MC4WP_Integration {
 	private function get_request_value( string $key ) {
 		$value = $this->get_data()[ $key ] ?? null;
 
-		if ( function_exists( 'wp_unslash' ) ) {
-			return wp_unslash( $value );
-		}
-
-		return $value;
+		return map_deep( wp_unslash( $value ), 'sanitize_text_field' );
 	}
 
 	/**

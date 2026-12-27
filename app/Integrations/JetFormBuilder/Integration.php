@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\JetFormBuilder;
 
+defined( 'ABSPATH' ) || exit;
+
 use SPMC4WP\Integrations\FormFieldIntegration;
 
 /**
@@ -25,7 +27,7 @@ class Integration extends FormFieldIntegration {
 		parent::__construct( $slug, $options );
 
 		$this->name        = 'JetFormBuilder';
-		$this->description = 'Add the Mailchimp field to a JetFormBuilder form to subscribe people who tick it. The label, list and double opt-in are set on the field.';
+		$this->description = __( 'Add the Mailchimp field to a JetFormBuilder form to subscribe people who tick it. The label, list and double opt-in are set on the field.', 'subscribe-plus-for-mc4wp' );
 	}
 
 	/**

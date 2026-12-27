@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\BitForm;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Builds normalized subscriber payloads from Bit Form entries.
  */

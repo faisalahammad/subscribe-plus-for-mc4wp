@@ -1,6 +1,6 @@
 <?php
 /**
- * Event Tickets RSVP MC4WP integration.
+ * Event Tickets MC4WP integration.
  *
  * @package SPMC4WP\Integrations\EventTickets
  */
@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\EventTickets;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
- * Handles Event Tickets RSVP and checkout subscriptions.
+ * Handles Event Tickets RSVP and Tickets Commerce subscriptions.
  */
 class Integration extends \MC4WP_Integration {
 	/**
@@ -80,11 +82,11 @@ class Integration extends \MC4WP_Integration {
 		parent::__construct( $slug, $options );
 
 		$this->name        = 'Event Tickets';
-		$this->description = 'Subscribes RSVP attendees and ticket purchasers from Event Tickets forms and checkout.';
+		$this->description = __( 'Subscribes RSVP attendees and ticket purchasers from Event Tickets forms and checkout.', 'subscribe-plus-for-mc4wp' );
 	}
 
 	/**
-	 * Register Event Tickets RSVP hooks.
+	 * Register Event Tickets RSVP and Tickets Commerce hooks.
 	 *
 	 * @return void
 	 */
@@ -248,7 +250,7 @@ class Integration extends \MC4WP_Integration {
 	}
 
 	/**
-	 * Check whether Event Tickets RSVP is installed.
+	 * Check whether Event Tickets RSVP or Tickets Commerce is available.
 	 *
 	 * @return bool
 	 */

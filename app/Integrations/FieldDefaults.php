@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Provides the label and Mailchimp lists offered in form builders.
  */

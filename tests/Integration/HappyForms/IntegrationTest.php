@@ -48,7 +48,7 @@ final class HappyFormsIntegrationTest extends FormFieldTestCase {
 		return array(
 			'ID'    => 44,
 			'parts' => array(
-				array( 'id' => 'mailchimp_optin_1', 'type' => 'mailchimp_optin', 'label' => 'Email me news', 'spmc4wp_list' => 'list2', 'spmc4wp_double_optin' => 0 ),
+				array( 'id' => 'spmc4wp_optin_1', 'type' => 'spmc4wp_optin', 'label' => 'Email me news', 'spmc4wp_list' => 'list2', 'spmc4wp_double_optin' => 0 ),
 				array( 'id' => 'email_1', 'type' => 'email', 'label' => 'Email' ),
 			),
 		);
@@ -62,7 +62,7 @@ final class HappyFormsIntegrationTest extends FormFieldTestCase {
 		$integration->register_field();
 		$this->assertSame( array( 98 => OptinField::class ), happyforms_get_part_library()->parts );
 
-		$integration->handle_submission( array( 'mailchimp_optin_1' => 'Yes', 'email_1' => 'ada@example.com' ), $this->form() );
+		$integration->handle_submission( array( 'spmc4wp_optin_1' => 'Yes', 'email_1' => 'ada@example.com' ), $this->form() );
 
 		$this->assertCount( 1, $GLOBALS['spmc4wp_subscriptions'] );
 		// The opt-in label contains "email", but its value is not the address.
@@ -76,16 +76,16 @@ final class HappyFormsIntegrationTest extends FormFieldTestCase {
 		$integration = new Integration( 'happyforms', array( 'implicit' => 1 ) );
 		$form        = $this->form();
 
-		$integration->handle_submission( array( 'mailchimp_optin_1' => '', 'email_1' => 'ada@example.com' ), $form );
+		$integration->handle_submission( array( 'spmc4wp_optin_1' => '', 'email_1' => 'ada@example.com' ), $form );
 		unset( $form['parts'][0] );
-		$integration->handle_submission( array( 'mailchimp_optin_1' => 'Yes', 'email_1' => 'ada@example.com' ), $form );
+		$integration->handle_submission( array( 'spmc4wp_optin_1' => 'Yes', 'email_1' => 'ada@example.com' ), $form );
 
 		$this->assertSame( array(), $GLOBALS['spmc4wp_subscriptions'] );
 	}
 
 	public function test_field_values(): void {
 		$field = new OptinField();
-		$part  = array( 'id' => 'm', 'type' => 'mailchimp_optin', 'spmc4wp_precheck' => 1, 'required' => 1 );
+		$part  = array( 'id' => 'm', 'type' => 'spmc4wp_optin', 'spmc4wp_precheck' => 1, 'required' => 1 );
 		$form  = array( 'ID' => 44 );
 
 		$this->assertSame( '1', $field->sanitize_value( $part, $form, array( '44_m' => '1' ) ) );

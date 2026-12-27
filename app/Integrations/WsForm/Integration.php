@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SPMC4WP\Integrations\WsForm;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Connects the WS Form Mailchimp action to MC4WP.
  */
@@ -23,7 +25,7 @@ class Integration extends \MC4WP_Integration {
 		parent::__construct( $slug, $options );
 
 		$this->name        = 'WS Form';
-		$this->description = 'Subscribes WS Form submitters when they opt in.';
+		$this->description = __( 'Subscribes WS Form submitters when they opt in.', 'subscribe-plus-for-mc4wp' );
 	}
 
 	/**
