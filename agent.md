@@ -76,6 +76,7 @@ Build manifest (single source of truth):
     assets/src/
     node_modules/
     vendor/bin/
+    .wordpress-org/   (screenshots, uploaded to the SVN assets/ folder)
     .github/
     .git/
     *.md

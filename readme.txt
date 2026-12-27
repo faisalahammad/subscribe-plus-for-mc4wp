@@ -85,6 +85,21 @@ No. That is not supported.
 
 No. Only RSVP and Tickets Commerce are supported.
 
+== Screenshots ==
+
+1. All integrations on the MC4WP > Integrations screen.
+2. Fluent Forms: the Mailchimp field and its settings in the form editor.
+3. Everest Forms: the Mailchimp field and its settings in the form builder.
+4. Formidable Forms: the Mailchimp field and its settings in the form builder.
+5. HappyForms: the Mailchimp field and its settings, with the live preview.
+6. JetFormBuilder: the Mailchimp block and its settings in the block editor.
+7. WS Form: the Mailchimp Opt-in field in the layout editor.
+8. WS Form: the "Subscribe to Mailchimp" action with audience, opt-in field, email field and merge field mapping.
+9. Bit Form: checkbox settings under MC4WP > Integrations.
+10. Forminator: checkbox settings under MC4WP > Integrations.
+11. Event Tickets: checkbox settings for RSVP and Tickets Commerce checkout.
+12. WishList Member X: checkbox settings and Mailchimp tags for members.
+
 == Changelog ==
 
 = 0.1.0 =
