@@ -4,7 +4,7 @@ Tags: mailchimp, mc4wp, newsletter, opt-in, forms
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.1.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,12 +103,12 @@ No. Only RSVP and Tickets Commerce are supported.
 
 == Changelog ==
 
-= 0.1.0 =
+= 1.0.0 =
 * First release.
 * Native Mailchimp fields for Fluent Forms, Everest Forms, Formidable Forms, HappyForms, JetFormBuilder and WS Form.
 * Checkbox integrations for Bit Form, Forminator, Event Tickets and WishList Member X.
 
 == Upgrade Notice ==
 
-= 0.1.0 =
+= 1.0.0 =
 First release.

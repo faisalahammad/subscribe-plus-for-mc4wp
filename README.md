@@ -6,7 +6,7 @@
 
 An add-on for [MC4WP: Mailchimp for WordPress](https://wordpress.org/plugins/mailchimp-for-wp/) that works with 10 popular WordPress plugins.
 
-![Version](https://img.shields.io/badge/version-0.1.0-2271b1)
+![Version](https://img.shields.io/badge/version-1.0.0-2271b1)
 ![WordPress](https://img.shields.io/badge/WordPress-6.3%2B-21759b?logo=wordpress&logoColor=white)
 ![Tested up to](https://img.shields.io/badge/tested%20up%20to-7.2-21759b)
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B-777bb4?logo=php&logoColor=white)
@@ -141,7 +141,7 @@ These are set up on the **MC4WP > Integrations** screen. Expand to view.
 **Steps**
 
 1. Install and activate [MC4WP](https://wordpress.org/plugins/mailchimp-for-wp/), then connect your Mailchimp account.
-2. Get `subscribe-plus-for-mc4wp.zip`. To build it from source, run:
+2. Download `subscribe-plus-for-mc4wp.zip` from the [latest release](https://github.com/faisalahammad/subscribe-plus-for-mc4wp/releases/latest). To build it from source instead, run:
    ```bash
    composer install && composer build
    ```

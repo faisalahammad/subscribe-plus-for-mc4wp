@@ -3,7 +3,7 @@
  * Plugin Name:      Subscribe Plus for MC4WP
  * Plugin URI:       https://github.com/faisalahammad/subscribe-plus-for-mc4wp
  * Description:      Adds Mailchimp for WordPress (MC4WP) sign-ups to popular form, membership and event plugins.
- * Version:          0.1.0
+ * Version:          1.0.0
  * Requires at least: 6.3
  * Requires PHP:     8.0
  * Requires Plugins: mailchimp-for-wp
@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'SPMC4WP_FILE', __FILE__ );
 define( 'SPMC4WP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SPMC4WP_URL', plugin_dir_url( __FILE__ ) );
-define( 'SPMC4WP_VERSION', '0.1.0' );
+define( 'SPMC4WP_VERSION', '1.0.0' );
 
 $spmc4wp_autoloader = SPMC4WP_PATH . 'vendor/autoload.php';
 
