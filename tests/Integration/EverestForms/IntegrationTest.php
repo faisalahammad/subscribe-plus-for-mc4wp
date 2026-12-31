@@ -34,8 +34,10 @@ function evf_is_submitted_form( $form_id ) {
 	return ! empty( $_POST );
 }
 
-function evf_html_attributes( $id ) {
-	return 'id="' . $id . '"';
+if ( ! function_exists( 'sanitize_html_class' ) ) {
+	function sanitize_html_class( $class ) {
+		return preg_replace( '/[^A-Za-z0-9_-]/', '', $class );
+	}
 }
 
 function evf(): object {
@@ -103,7 +105,7 @@ final class EverestFormsIntegrationTest extends FormFieldTestCase {
 			'id'               => 'm1',
 			'label'            => '<script>x</script>',
 			'spmc4wp_precheck' => '1',
-			'properties'       => array( 'inputs' => array( 'primary' => array( 'id' => 'evf-1', 'class' => array(), 'data' => array(), 'attr' => array(), 'required' => '' ) ) ),
+			'properties'       => array( 'inputs' => array( 'primary' => array( 'id' => 'evf-1', 'class' => array(), 'data' => array( 'rule-required' => 'a"b' ), 'attr' => array( 'name' => 'everest_forms[form_fields][m1]', 'value' => 'default' ), 'required' => '' ) ) ),
 		);
 
 		$render = static function () use ( $optin, $field ): string {
@@ -114,6 +116,9 @@ final class EverestFormsIntegrationTest extends FormFieldTestCase {
 
 		$this->assertStringContainsString( "checked='checked'", $render() );
 		$this->assertStringNotContainsString( '<script>', $render() );
+		$this->assertStringContainsString( 'data-rule-required="a&quot;b"', $render() );
+		$this->assertStringContainsString( 'name="everest_forms[form_fields][m1]"', $render() );
+		$this->assertStringNotContainsString( 'value="default"', $render() );
 
 		$optin->format( 'm1', '1', array(), 'optin' );
 		$this->assertSame( 'Yes', evf()->task->form_fields['m1']['value'] );

@@ -61,13 +61,15 @@ use SPMC4WP\Tests\Support\LegacyTestCase;
  */
 final class WishlistMemberXTagSettingsRendererTest extends LegacyTestCase {
 	public function test_renders_expected_controls(): void {
-		$html = TagSettingsRenderer::render(
+		ob_start();
+		TagSettingsRenderer::render(
 			'wishlist-member-x',
 			array(
 				'tag_mode'    => 'custom',
 				'custom_tags' => 'vip, customer',
 			)
 		);
+		$html = (string) ob_get_clean();
 
 		$this->assertStringContainsString( 'mc4wp_integrations[wishlist-member-x][tag_mode]', $html );
 		$this->assertStringContainsString( 'mc4wp_integrations[wishlist-member-x][custom_tags]', $html );

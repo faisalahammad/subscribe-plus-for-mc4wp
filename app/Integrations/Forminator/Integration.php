@@ -232,13 +232,12 @@ class Integration extends \MC4WP_Integration {
 		}
 
 		$checked = ! empty( $this->options['precheck'] ) ? ' checked="checked"' : '';
-		$label   = wp_kses_post( (string) $this->get_label_text() );
 
 		return sprintf(
 			'<div class="forminator-field spmc4wp-forminator-checkbox"><input type="hidden" name="%1$s" value="0" /><div class="forminator-checkbox__wrapper"><label class="forminator-checkbox"><input type="checkbox" name="%1$s" value="1" class="forminator-checkbox--input"%2$s /><span class="forminator-checkbox-box" aria-hidden="true"></span><span class="forminator-checkbox-label">%3$s</span></label></div></div>',
 			esc_attr( $this->checkbox_name ),
 			$checked,
-			$label
+			wp_kses_post( (string) $this->get_label_text() )
 		);
 	}
 }

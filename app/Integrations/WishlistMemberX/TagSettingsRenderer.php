@@ -16,18 +16,17 @@ defined( 'ABSPATH' ) || exit;
  */
 final class TagSettingsRenderer {
 	/**
-	 * Render the tag settings section for the integration page.
+	 * Print the tag settings section for the integration page.
 	 *
 	 * @param string               $slug Integration slug.
 	 * @param array<string, mixed> $opts Current integration options.
-	 * @return string
+	 * @return void
 	 */
-	public static function render( string $slug, array $opts ): string {
+	public static function render( string $slug, array $opts ): void {
 		$settings    = TagSettings::sanitize_options( $opts );
 		$field_name  = 'mc4wp_integrations[' . $slug . ']';
 		$custom_tags = $settings['custom_tags'];
 
-		ob_start();
 		?>
 		<h2><?php echo esc_html__( 'Tag Settings', 'subscribe-plus-for-mc4wp' ); ?></h2>
 		<table class="form-table" role="presentation">
@@ -95,7 +94,5 @@ final class TagSettingsRenderer {
 				wp_json_encode( TagSettings::MODE_NONE )
 			)
 		);
-
-		return (string) ob_get_clean();
 	}
 }

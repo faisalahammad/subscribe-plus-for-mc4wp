@@ -42,8 +42,7 @@ final class IntegrationAdminSettings {
 			return;
 		}
 
-		$markup = TagSettingsRenderer::render( self::SLUG, $opts );
-		echo $markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer returns escaped admin settings HTML.
+		TagSettingsRenderer::render( self::SLUG, $opts );
 	}
 
 	/**

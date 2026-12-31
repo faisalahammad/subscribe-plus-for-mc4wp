@@ -177,10 +177,28 @@ final class OptinField extends \EVF_Form_Fields {
 			$checked = ! empty( $_POST['everest_forms']['form_fields'][ $field['id'] ] );
 		}
 
+		printf(
+			'<input type="checkbox" value="1" id="%1$s" class="%2$s"',
+			esc_attr( $primary['id'] ),
+			esc_attr( implode( ' ', (array) $primary['class'] ) )
+		);
+
+		foreach ( (array) $primary['data'] as $name => $value ) {
+			printf( ' data-%1$s="%2$s"', esc_attr( sanitize_html_class( (string) $name ) ), esc_attr( (string) $value ) );
+		}
+
+		foreach ( (array) $primary['attr'] as $name => $value ) {
+			// "value" is the field's default text; the checkbox must keep value="1".
+			if ( 'value' === $name || '' === (string) $value ) {
+				continue;
+			}
+
+			printf( ' %1$s="%2$s"', esc_attr( sanitize_html_class( (string) $name ) ), esc_attr( (string) $value ) );
+		}
+
 		// Everest Forms only has styles for a label next to a single checkbox under this class.
 		printf(
-			'<input type="checkbox" value="1" %1$s %2$s %3$s> <label class="evf-privacy-policy-consent-message" for="%4$s">%5$s</label>',
-			evf_html_attributes( $primary['id'], $primary['class'], $primary['data'], $primary['attr'] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by Everest Forms.
+			' %1$s %2$s> <label class="evf-privacy-policy-consent-message" for="%3$s">%4$s</label>',
 			esc_attr( $primary['required'] ),
 			checked( $checked, true, false ),
 			esc_attr( $primary['id'] ),
